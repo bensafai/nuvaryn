@@ -1,0 +1,14 @@
+# $name
+
+A [Nuvaryn](https://pypi.org/project/nuvaryn/) project with one hello-world agent.
+
+## Next steps
+
+1. `uv sync` installs the pinned dependencies from `uv.lock`.
+2. `uv run pytest` runs the offline end-to-end test. No model is called.
+3. Copy `.env.example` to `.env`, set your API key, and set the model in `nuvaryn.toml`.
+4. `uv run nvrn migrate` creates the ledger in `var/`.
+5. `uv run nvrn dev` runs dispatcher, worker and executor, restarting on code changes.
+   In a second shell, `uv run nvrn dispatch hello` stores an event, `uv run nvrn approvals list` shows the plan,
+   `uv run nvrn approvals approve <id> --plan-hash <hash>` lets the executor run it.
+6. `uv run nvrn make:agent <name>` scaffolds your next agent.

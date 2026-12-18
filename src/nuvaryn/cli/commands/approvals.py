@@ -1,0 +1,192 @@
+"""`nvrn approvals list|show|approve|reject`.
+
+The CLI decides through the same `LedgerApprovalService` as the control API.
+"""
+
+from __future__ import annotations
+
+import getpass
+import json
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import asdict, replace
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
+
+import anyio
+import typer
+
+from nuvaryn.adapters.ledger.repo import SqlLedger
+from nuvaryn.agents.registry import RegistryError, load_registry
+from nuvaryn.cli.errors import ExitCode, fail
+from nuvaryn.cli.main import CliState
+from nuvaryn.governance.domain.approval import ApprovalSnapshot, effective_state
+from nuvaryn.governance.domain.execution_policy import EffectClass
+from nuvaryn.governance.ports import ApprovalConflict, DeciderIdentity
+from nuvaryn.governance.service import LedgerApprovalService
+from nuvaryn.orchestration.ports import ApprovalRow
+from nuvaryn.runtime.clock import SystemClock
+from nuvaryn.runtime.roles import PendingMigrations, ledger_engine, require_current_schema
+from nuvaryn.settings import Settings
+from nuvaryn.types import Micros, NotFound
+
+app = typer.Typer(help="Inspect and decide approvals.", no_args_is_help=True)
+
+
+def run_ledger[T](state: CliState, work: Callable[[SqlLedger, Settings], Awaitable[T]]) -> T:
+    """Runs `work` on the ledger of the project; maps ledger errors to exit codes."""
+    settings = state.load().settings
+
+    async def _run() -> T:
+        engine = ledger_engine(settings, state.root.resolve())
+        try:
+            await require_current_schema(engine)
+            return await work(SqlLedger(engine, SystemClock()), settings)
+        finally:
+            await engine.dispose()
+
+    try:
+        return anyio.run(_run)
+    except PendingMigrations as exc:
+        fail(ExitCode.PENDING_MIGRATIONS, str(exc))
+    except NotFound as exc:
+        fail(ExitCode.NOT_FOUND, f"not found: {exc}")
+    except ApprovalConflict as exc:
+        fail(ExitCode.CONFLICT, f"conflict: {exc.reason}")
+
+
+def decider(settings: Settings) -> DeciderIdentity:
+    return DeciderIdentity("cli", settings.cli.operator_identity or getpass.getuser())
+
+
+def service(
+    ledger: SqlLedger,
+    settings: Settings,
+    effect_classes: Mapping[str, Mapping[str, EffectClass]] | None = None,
+) -> LedgerApprovalService:
+    return LedgerApprovalService(
+        ledger, SystemClock(), effect_classes or {}, max_attempts=settings.executor.max_attempts
+    )
+
+
+def _time(t: Micros | None) -> str:
+    return "-" if t is None else datetime.fromtimestamp(t / 1_000_000, UTC).isoformat()
+
+
+def _effective(row: ApprovalRow, now: Micros) -> ApprovalRow:
+    """The row with its effective state, as the control API shows it."""
+    snapshot = ApprovalSnapshot(row.state, row.expires_at, row.plan_hash)
+    return replace(row, state=effective_state(snapshot, now))
+
+
+def _echo(state: CliState, data: Any, text: str) -> None:
+    typer.echo(json.dumps(data, default=str) if state.json else text)
+
+
+@app.command("list")
+def list_(
+    ctx: typer.Context,
+    state_filter: Annotated[
+        str | None, typer.Option("--state", help="pending, approved, …")
+    ] = None,
+    agent: Annotated[str | None, typer.Option("--agent")] = None,
+) -> None:
+    """List approvals, newest first."""
+    state: CliState = ctx.obj
+
+    now = SystemClock().now()
+
+    async def work(ledger: SqlLedger, _: Settings) -> list[ApprovalRow]:
+        async with ledger.reader() as reader:
+            rows = await reader.list_approvals(state=state_filter, agent=agent, now=now)
+        return [_effective(r, now) for r in rows]
+
+    rows = run_ledger(state, work)
+    lines = [
+        f"{r.id}\t{r.state}\t{r.agent_name}\t{r.work_key}\t{r.plan_hash}\t{_time(r.expires_at)}"
+        for r in rows
+    ]
+    data = [
+        {k: getattr(r, k) for k in ("id", "state", "agent_name", "work_key", "plan_hash")}
+        | {"expires_at": r.expires_at}
+        for r in rows
+    ]
+    _echo(state, data, "\n".join(lines) or "no approvals")
+
+
+@app.command()
+def show(ctx: typer.Context, approval_id: int) -> None:
+    """Show the plan, its actions and the plan hash to approve."""
+    state: CliState = ctx.obj
+
+    async def work(ledger: SqlLedger, _: Settings) -> ApprovalRow:
+        async with ledger.reader() as reader:
+            return _effective(await reader.get_approval(approval_id), SystemClock().now())
+
+    row = run_ledger(state, work)
+    content = row.content or {}
+    text = "\n".join(
+        [
+            f"approval: {row.id} ({row.state})",
+            f"agent: {row.agent_name}",
+            f"work-key: {row.work_key}",
+            f"run: {row.run_id}",
+            f"expires: {_time(row.expires_at)}",
+            f"decider: {row.decider or '-'}",
+            f"conclusion: {row.conclusion or '-'}",
+            "actions:",
+            json.dumps(content.get("actions", "[pruned]"), indent=2, default=str),
+            f"plan-hash: {row.plan_hash}",
+        ]
+    )
+    _echo(state, asdict(row), text)
+
+
+def _decide(
+    ctx: typer.Context,
+    approval_id: int,
+    decision: Literal["approve", "reject"],
+    plan_hash: str,
+    reason: str | None,
+) -> None:
+    state: CliState = ctx.obj
+
+    async def work(ledger: SqlLedger, settings: Settings) -> str:
+        classes: dict[str, dict[str, EffectClass]] = {}
+        if decision == "approve":
+            try:
+                registry = load_registry(settings)
+            except RegistryError as exc:
+                fail(ExitCode.FAILED, str(exc))
+            classes = {
+                name: {a.type: a.effect_class for a in reg.contract.actions}
+                for name, reg in registry.items()
+            }
+        view = await service(ledger, settings, classes).decide(
+            approval_id, decision, plan_hash, decider(settings), reason
+        )
+        return view.state
+
+    result = run_ledger(state, work)
+    _echo(state, {"id": approval_id, "state": result}, f"{approval_id} {result}")
+
+
+@app.command()
+def approve(
+    ctx: typer.Context,
+    approval_id: int,
+    plan_hash: Annotated[str, typer.Option("--plan-hash", help="As printed by `show`.")],
+    reason: Annotated[str | None, typer.Option("--reason")] = None,
+) -> None:
+    """Approve the whole plan. The plan hash must match the stored plan."""
+    _decide(ctx, approval_id, "approve", plan_hash, reason)
+
+
+@app.command()
+def reject(
+    ctx: typer.Context,
+    approval_id: int,
+    plan_hash: Annotated[str, typer.Option("--plan-hash", help="As printed by `show`.")],
+    reason: Annotated[str | None, typer.Option("--reason")] = None,
+) -> None:
+    """Reject the whole plan."""
+    _decide(ctx, approval_id, "reject", plan_hash, reason)

@@ -1,0 +1,14 @@
+"""Executor of `example_action`: the only place with side effects, after approval."""
+
+from __future__ import annotations
+
+from app.agents.${name}.schemas import ExampleParams
+
+
+class ExampleExecutor:
+    async def check_preconditions(self, params: ExampleParams, ctx: object) -> bool:
+        # Re-read the resource and return False when the action no longer applies.
+        return True
+
+    async def send(self, params: ExampleParams, ctx: object) -> None:
+        raise NotImplementedError("perform the side effect with the write-scoped client")

@@ -1,0 +1,17 @@
+import pytest
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.fixture
+def nuvaryn_settings(nuvaryn_settings):
+    """Test-only GitHub secrets and the bot's own login, so every agent loads offline."""
+    return nuvaryn_settings.override(
+        ingestion__sources={"github": {"github.com": {"secrets": ["test-secret"]}}},
+        ingestion__bot_identities={"github:github.com": ["nuvaryn-bot"]},
+        integrations__github={"github.com": {"read_token": "read-token",
+                                             "write_token": "write-token"}},
+    )

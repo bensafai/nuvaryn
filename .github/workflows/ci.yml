@@ -1,0 +1,98 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # No provider API keys in the environment: the suite runs offline.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        # every released CPython from 3.12.
+        python: ["3.12", "3.13", "3.14", "3.15"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+      # the telemetry extra so the OTLP exporter tests run instead of skipping, the
+      # openai extra so the provider model tests run
+      - run: uv sync --locked --extra telemetry --extra openai
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      # coverage run, not pytest --cov: the pytest11 plugin imports nuvaryn before pytest-cov starts
+      # postgres-marked cases run in migrations-postgres, which has the database
+      - run: uv run coverage run --branch --source=nuvaryn -m pytest -m "not postgres"
+      - run: uv run coverage json
+      - run: uv run python scripts/check_coverage.py coverage.json
+
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: scripts/check_licenses.sh
+
+  install-modes:
+    # uvx, uv tool install and a project dependency print the same --version and --help
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: scripts/check_install_modes.sh
+
+  migrations-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NUVARYN_TEST_POSTGRES_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      # selected by marker, not by path, so no postgres suite is left out
+      - run: uv run pytest -m postgres
+
+  openapi:
+    # Breaking changes to the public control API fail the PR.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: oasdiff breaking against the base branch
+        env:
+          SPEC: schemas/control-api.openapi.json
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if ! git show "origin/$BASE_REF:$SPEC" > "$RUNNER_TEMP/base.json" 2>/dev/null; then
+            echo "no committed control API document on $BASE_REF yet"
+            exit 0
+          fi
+          go run github.com/oasdiff/oasdiff@v1.43.0 breaking "$RUNNER_TEMP/base.json" "$SPEC" --fail-on ERR

@@ -1,0 +1,40 @@
+"""Hello world: plans one note per dispatch. The note is written only after approval."""
+from typing import Literal
+
+from pydantic import BaseModel
+from pydantic_ai import Agent
+from nuvaryn import AgentContract, Plan
+from nuvaryn.governance.ports import PreconditionResult, Success
+
+class Note(BaseModel):
+    text: str
+
+class NoteAction(BaseModel):
+    type: Literal["note"]
+    params: Note
+
+class HelloPlan(Plan):
+    actions: list[NoteAction]
+
+agent = Agent(output_type=HelloPlan, instructions="Propose one friendly note.")
+
+class NoteExecutor:  # the only place with side effects, run after approval
+    async def check_preconditions(self, params: object, ctx: object) -> PreconditionResult:
+        return PreconditionResult(ok=True)
+
+    async def send(self, params: dict[str, object], ctx: object) -> Success:
+        print(Note.model_validate(params).text)  # params arrive as plain JSON
+        return Success(external_ref=None)
+
+P = "app.agents.hello"
+contract = AgentContract.model_validate({
+    "schema_version": 1, "name": "hello", "version": "1", "agent": f"{P}:agent",
+    "plan_schema": f"{P}:HelloPlan", "deps_factory": f"{P}:make_deps", "model_role": "default",
+    "triggers": $triggers, "work_key": "hello:{source_instance}", "reads": [],
+    "limits": {"max_requests": 3, "max_tool_calls": 1, "max_input_tokens": 8000,
+               "max_output_tokens": 1000, "max_output_tokens_per_request": 500,
+               "max_wall_time_s": 60, "worst_case_usd": "0.10"}, "approval": "required",
+    "actions": [{"type": "note", "params_schema": f"{P}:Note", "effect_class": "idempotent",
+                 "executor": f"{P}:NoteExecutor"}]})
+def make_deps(read_clients: object, settings: object) -> None:  # no read clients needed
+    return None

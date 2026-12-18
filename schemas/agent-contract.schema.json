@@ -1,0 +1,312 @@
+{
+  "$defs": {
+    "ActionType": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        },
+        "params_schema": {
+          "title": "Params Schema",
+          "type": "string"
+        },
+        "effect_class": {
+          "default": "unsafe",
+          "enum": [
+            "idempotent",
+            "reconcilable",
+            "unsafe"
+          ],
+          "title": "Effect Class",
+          "type": "string"
+        },
+        "executor": {
+          "title": "Executor",
+          "type": "string"
+        },
+        "preconditions": {
+          "default": false,
+          "title": "Preconditions",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "params_schema",
+        "executor"
+      ],
+      "title": "ActionType",
+      "type": "object"
+    },
+    "ManualTrigger": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "manual",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ManualTrigger",
+      "type": "object"
+    },
+    "RunLimits": {
+      "additionalProperties": false,
+      "description": "Per-run bounds. Every limit is required, so worst case is always known.",
+      "properties": {
+        "max_requests": {
+          "exclusiveMinimum": 0,
+          "title": "Max Requests",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "exclusiveMinimum": 0,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "max_input_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Max Input Tokens",
+          "type": "integer"
+        },
+        "max_output_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "max_output_tokens_per_request": {
+          "exclusiveMinimum": 0,
+          "title": "Max Output Tokens Per Request",
+          "type": "integer"
+        },
+        "max_wall_time_s": {
+          "exclusiveMinimum": 0,
+          "title": "Max Wall Time S",
+          "type": "integer"
+        },
+        "worst_case_usd": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Worst Case Usd"
+        },
+        "max_attempts": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "title": "Max Attempts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_requests",
+        "max_tool_calls",
+        "max_input_tokens",
+        "max_output_tokens",
+        "max_output_tokens_per_request",
+        "max_wall_time_s",
+        "worst_case_usd"
+      ],
+      "title": "RunLimits",
+      "type": "object"
+    },
+    "ScheduleTrigger": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "schedule",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "cron": {
+          "title": "Cron",
+          "type": "string"
+        },
+        "timezone": {
+          "default": "UTC",
+          "title": "Timezone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "cron"
+      ],
+      "title": "ScheduleTrigger",
+      "type": "object"
+    },
+    "WebhookTrigger": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "webhook",
+          "title": "Kind",
+          "type": "string"
+        },
+        "source": {
+          "const": "github",
+          "title": "Source",
+          "type": "string"
+        },
+        "event_types": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Event Types",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "source",
+        "event_types"
+      ],
+      "title": "WebhookTrigger",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "name": {
+      "pattern": "^[a-z][a-z0-9_]{1,62}$",
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    },
+    "agent": {
+      "title": "Agent",
+      "type": "string"
+    },
+    "plan_schema": {
+      "title": "Plan Schema",
+      "type": "string"
+    },
+    "deps_factory": {
+      "title": "Deps Factory",
+      "type": "string"
+    },
+    "model_role": {
+      "title": "Model Role",
+      "type": "string"
+    },
+    "embedding_role": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Embedding Role"
+    },
+    "triggers": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "manual": "#/$defs/ManualTrigger",
+            "schedule": "#/$defs/ScheduleTrigger",
+            "webhook": "#/$defs/WebhookTrigger"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/WebhookTrigger"
+          },
+          {
+            "$ref": "#/$defs/ScheduleTrigger"
+          },
+          {
+            "$ref": "#/$defs/ManualTrigger"
+          }
+        ]
+      },
+      "minItems": 1,
+      "title": "Triggers",
+      "type": "array"
+    },
+    "work_key": {
+      "title": "Work Key",
+      "type": "string"
+    },
+    "guard": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Guard"
+    },
+    "limits": {
+      "$ref": "#/$defs/RunLimits"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/ActionType"
+      },
+      "minItems": 1,
+      "title": "Actions",
+      "type": "array"
+    },
+    "approval": {
+      "const": "required",
+      "title": "Approval",
+      "type": "string"
+    },
+    "reads": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reads",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "name",
+    "version",
+    "agent",
+    "plan_schema",
+    "deps_factory",
+    "model_role",
+    "triggers",
+    "work_key",
+    "limits",
+    "actions",
+    "approval",
+    "reads"
+  ],
+  "title": "AgentContract",
+  "type": "object"
+}

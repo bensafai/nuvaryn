@@ -1,0 +1,78 @@
+"""Offline end to end with a recorded webhook, a fake model and a fake GitHub.
+
+The comment's response is lost after GitHub applied it, as if the executor died before its
+receipt: reconciliation finds the hidden marker and the comment is never posted twice.
+"""
+import json
+from pathlib import Path
+
+import pytest
+from nuvaryn.adapters.github.executors import GitHubCommentExecutor, GitHubLabelExecutor
+from nuvaryn.adapters.github.read_client import read_clients
+from nuvaryn.testing.github import FakeGitHub, FakeIssue
+
+FIXTURES = Path(__file__).parent / "fixtures"
+PLAN = {
+    "conclusion": "a parser crash on empty input",
+    "priority": "p1",
+    "duplicates": [{"repo": "octo/demo", "number": 2}],
+    "actions": [
+        {"type": "github_labels",
+         "params": {"repo": "octo/demo", "number": 1, "labels": ["bug"]}},
+        {"type": "github_comment",
+         "params": {"repo": "octo/demo", "number": 1, "body": "Thanks! Looks like #2."}},
+    ],
+}
+
+
+def fixture(name):
+    return json.loads((FIXTURES / name).read_text())
+
+
+@pytest.fixture
+def github(runtime, nuvaryn_settings):
+    fake = FakeGitHub()
+    fake.repo("octo/demo", ["bug", "docs"],
+              [FakeIssue(1, "Crash when parsing an empty file"), FakeIssue(2, "Parser crash")])
+    runtime.read_clients = read_clients(nuvaryn_settings, transport=fake.transport)
+    runtime.executors["triage"] = {
+        "github_labels": GitHubLabelExecutor.from_settings(nuvaryn_settings, transport=fake.transport),
+        "github_comment": GitHubCommentExecutor.from_settings(nuvaryn_settings, transport=fake.transport),
+    }
+    return fake
+
+
+async def test_triage_applies_labels_and_one_comment_after_approval(
+    api_client, signed_webhook, runtime, fake_model, github
+):
+    runtime.models["triage"] = fake_model(role="triage", call_tools=[], custom_output_args=PLAN)
+
+    delivery = signed_webhook("github", "issues.opened", fixture("issues_opened.json"))
+    assert (await api_client.post(**delivery)).status_code == 202
+    await runtime.drain()
+    assert github.posts("labels") == github.posts("comments") == []  # waiting for a human
+
+    async with runtime.ledger.reader() as reader:
+        [approval] = await reader.list_approvals(state="pending")
+    github.lose_response.add("comments")  # applied, then the response is lost
+    await runtime.decide(approval.id, "approve")
+    await runtime.drain()
+
+    assert github.issues["octo/demo"][1].labels == ["bug"]
+    assert len(github.comments[("octo/demo", 1)]) == 1
+    assert {token for _, token in github.posts("labels") + github.posts("comments")} == {"write-token"}
+
+
+@pytest.mark.parametrize("event, name", [
+    ("issue_comment.created", "issue_comment_by_bot.json"),
+    ("issues.edited", "issues_edited_by_bot.json"),
+])
+async def test_the_bots_own_changes_never_start_triage(
+    api_client, signed_webhook, runtime, github, event, name
+):
+    await api_client.post(**signed_webhook("github", event, fixture(name)))
+    await runtime.drain()
+
+    async with runtime.ledger.reader() as reader:
+        assert await reader.list_approvals(state="pending") == []
+    assert github.requests == []

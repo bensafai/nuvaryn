@@ -1,0 +1,14 @@
+"""Offline: the `daily` schedule fires once a day on the test clock and proposes a plan."""
+
+PLAN = {"conclusion": "greet", "actions": [{"type": "note", "params": {"text": "hello"}}]}
+
+
+async def test_daily_schedule_proposes_a_plan(runtime, fake_model, clock):
+    runtime.models["default"] = fake_model(custom_output_args=PLAN)
+
+    await clock.advance(24 * 3600)
+    await runtime.drain()  # the runtime ticks project schedules like `nvrn scheduler`
+    await runtime.drain()  # the same tick again is deduplicated
+
+    async with runtime.ledger.reader() as reader:
+        assert len(await reader.list_approvals(state="pending")) == 1

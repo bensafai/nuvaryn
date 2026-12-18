@@ -1,0 +1,23 @@
+"""Plan and action parameter models of the $name agent."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+from nuvaryn import Plan
+
+
+class ExampleParams(BaseModel):
+    text: str
+
+
+class ExampleAction(BaseModel):
+    type: Literal["example_action"]
+    params: ExampleParams
+
+
+class ${Name}Plan(Plan):
+    # Add one action model per contract action type, joined with `|` and a `type` discriminator.
+    actions: list[ExampleAction]

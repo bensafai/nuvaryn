@@ -1,0 +1,26 @@
+"""Offline: a signed GitHub `issues.opened` delivery reaches the hello agent through the API."""
+import pytest
+
+PLAN = {"conclusion": "greet", "actions": [{"type": "note", "params": {"text": "hello"}}]}
+ISSUE = {
+    "sender": {"login": "octocat"},
+    "repository": {"name": "demo", "owner": {"login": "octocat"}},
+    "issue": {"number": 1},
+}
+
+
+@pytest.fixture
+def nuvaryn_settings(nuvaryn_settings):  # a test-only webhook secret
+    sources = {"github": {"github.com": {"secrets": ["test-secret"]}}}
+    return nuvaryn_settings.override(ingestion__sources=sources)
+
+
+async def test_issue_opened_proposes_a_plan(api_client, signed_webhook, runtime, fake_model):
+    runtime.models["default"] = fake_model(custom_output_args=PLAN)
+
+    response = await api_client.post(**signed_webhook("github", "issues.opened", ISSUE))
+    assert response.status_code == 202
+    await runtime.drain()
+
+    async with runtime.ledger.reader() as reader:
+        assert len(await reader.list_approvals(state="pending")) == 1

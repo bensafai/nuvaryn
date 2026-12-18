@@ -1,0 +1,29 @@
+# Settings of $name. Secrets come from NUVARYN_* env vars or .env only.
+
+[database]
+url = "$database_url"
+
+[budget]
+daily_cap_usd = "5.00"
+
+[models.roles.default]
+chain = [$chain_entry]
+
+[agents]
+enabled = ["hello"]
+
+[agents.hello]
+contract = "app.agents.hello:contract"
+
+[profile.dev.logging]
+format = "text"
+
+[profile.test.models]
+offline = true
+
+[profile.test.budget]
+# offline runs use a free stand-in model, so the placeholder model name needs no price
+fallback_price = { input_per_mtok = "0", output_per_mtok = "0" }
+
+[profile.prod.logging]
+format = "json"

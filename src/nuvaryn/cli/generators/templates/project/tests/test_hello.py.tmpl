@@ -1,0 +1,19 @@
+"""Offline end to end: dispatch, plan, approval and execution, with a fake model (no network)."""
+
+PLAN = {"conclusion": "say hello", "actions": [{"type": "note", "params": {"text": "hello"}}]}
+
+
+async def test_hello_executes_only_after_approval(runtime, fake_model, mock_executor) -> None:
+    note = mock_executor("note")
+    runtime.executors["hello"]["note"] = note
+    runtime.models["default"] = fake_model(custom_output_args=PLAN)
+
+    await runtime.dispatch("hello", {"key": "world"})
+    await runtime.drain()
+    assert note.sends == []  # proposed, waiting for a human
+
+    async with runtime.ledger.reader() as reader:
+        [approval] = await reader.list_approvals(state="pending")
+    await runtime.decide(approval.id, "approve")
+    await runtime.drain()
+    assert len(note.sends) == 1

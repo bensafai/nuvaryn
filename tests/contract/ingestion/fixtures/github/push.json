@@ -1,0 +1,25 @@
+{
+  "headers": {
+    "X-GitHub-Event": "push",
+    "X-GitHub-Delivery": "a1b2c3d4-0000-11ee-8000-000000000001"
+  },
+  "payload": {
+    "ref": "refs/heads/main",
+    "head_commit": {
+      "id": "abc123",
+      "timestamp": "2026-12-03T08:15:00+01:00"
+    },
+    "repository": {
+      "full_name": "acme/widgets"
+    },
+    "sender": {
+      "login": "octocat",
+      "type": "User"
+    }
+  },
+  "expected": {
+    "event_type": "push",
+    "actor": "octocat",
+    "event_time": "2026-12-03T07:15:00Z"
+  }
+}

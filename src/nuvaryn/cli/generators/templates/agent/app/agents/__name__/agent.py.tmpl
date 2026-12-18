@@ -1,0 +1,28 @@
+"""The $name agent: a plain pydantic-ai Agent. The model comes from the role in settings."""
+
+from __future__ import annotations
+
+from nuvaryn.agents.untrusted import untrusted_tool_output
+from pydantic_ai import Agent, RunContext
+
+from app.agents.${name}.capabilities import CAPABILITIES
+from app.agents.${name}.deps import Deps
+from app.agents.${name}.prompts import INSTRUCTIONS
+from app.agents.${name}.schemas import ${Name}Plan
+
+agent = Agent(
+    output_type=${Name}Plan,
+    instructions=INSTRUCTIONS,
+    deps_type=Deps,
+    capabilities=CAPABILITIES,
+)
+
+
+@agent.tool
+async def get_resource_state(ctx: RunContext[Deps], resource_id: str) -> str:
+    """Read-only: the current state of a resource. Tools never change anything.
+
+    External data reaches the model only inside an untrusted-data block.
+    """
+    state = await ctx.deps.read_resource(resource_id)
+    return untrusted_tool_output(state, tool="get_resource_state")

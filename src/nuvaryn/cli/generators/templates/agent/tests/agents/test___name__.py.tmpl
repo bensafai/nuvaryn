@@ -1,0 +1,22 @@
+"""Offline tests of the $name agent. Replace each pytest.fail with a real assertion."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic_ai.models.test import TestModel
+
+from app.agents.${name}.agent import agent
+from app.agents.${name}.contract import contract
+from app.agents.${name}.deps import make_deps
+from app.agents.${name}.prompts import user_prompt
+
+
+def test_contract_names_the_agent() -> None:
+    assert contract.name == "$name"
+
+
+def test_plans_offline() -> None:
+    with agent.override(model=TestModel()):
+        result = agent.run_sync(user_prompt([]), deps=make_deps(None, None))
+    assert result.output is not None
+    pytest.fail("assert the expected plan in result.output, then remove this line")

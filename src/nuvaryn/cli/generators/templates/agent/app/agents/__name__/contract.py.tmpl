@@ -1,0 +1,40 @@
+"""Agent Contract of the $name agent."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from nuvaryn import ActionType, AgentContract
+from nuvaryn.agents.contract import ManualTrigger, RunLimits
+
+P = "app.agents.${name}"
+
+contract = AgentContract(
+    schema_version=1,
+    name="$name",
+    version="1",
+    agent=f"{P}.agent:agent",
+    plan_schema=f"{P}.schemas:${Name}Plan",
+    deps_factory=f"{P}.deps:make_deps",
+    model_role="default",
+    triggers=[ManualTrigger(kind="manual")],
+    work_key="$name:{source_instance}",
+    limits=RunLimits(
+        max_requests=5,
+        max_tool_calls=10,
+        max_input_tokens=20_000,
+        max_output_tokens=4_000,
+        max_output_tokens_per_request=1_000,
+        max_wall_time_s=120,
+        worst_case_usd=Decimal("0.50"),
+    ),
+    actions=[
+        ActionType(
+            type="example_action",
+            params_schema=f"{P}.schemas:ExampleParams",
+            executor=f"{P}.executor:ExampleExecutor",
+        )
+    ],
+    approval="required",
+    reads=[],
+)

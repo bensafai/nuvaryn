@@ -1,0 +1,34 @@
+name: compat
+
+# weekly run against the newest versions the upper bounds allow.
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  newest-allowed:
+    runs-on: ubuntu-latest
+    # the postgres-marked cases need a database: the newest asyncpg is part of what this checks
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NUVARYN_TEST_POSTGRES_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.15"
+      - run: uv lock --upgrade
+      - run: uv sync
+      - run: uv run pyright
+      - run: uv run pytest

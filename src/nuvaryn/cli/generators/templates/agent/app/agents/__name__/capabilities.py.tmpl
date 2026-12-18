@@ -1,0 +1,10 @@
+"""Upstream capabilities of the $name agent.
+
+Durable execution, SpendLimits and deferred tool approval are refused at registration.
+"""
+
+from __future__ import annotations
+
+from pydantic_ai.capabilities import AbstractCapability
+
+CAPABILITIES: list[AbstractCapability[object]] = []

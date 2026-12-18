@@ -1,0 +1,30 @@
+{
+  "headers": {
+    "X-GitHub-Event": "pull_request",
+    "X-GitHub-Delivery": "0b989ba4-242f-11e5-81e1-c7b6966d2516"
+  },
+  "payload": {
+    "action": "opened",
+    "number": 12,
+    "pull_request": {
+      "number": 12,
+      "created_at": "2026-12-02T14:00:00Z",
+      "updated_at": "2026-12-02T14:00:01Z",
+      "user": {
+        "login": "hubot"
+      }
+    },
+    "repository": {
+      "full_name": "acme/widgets"
+    },
+    "sender": {
+      "login": "hubot",
+      "type": "User"
+    }
+  },
+  "expected": {
+    "event_type": "pull_request.opened",
+    "actor": "hubot",
+    "event_time": "2026-12-02T14:00:01Z"
+  }
+}

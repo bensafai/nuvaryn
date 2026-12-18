@@ -1,0 +1,16 @@
+"""Dependencies of the $name agent: read-only clients only."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass
+class Deps:
+    async def read_resource(self, resource_id: str) -> dict[str, object]:
+        # Replace with a read-scoped client call. Writes belong in the executor only.
+        return {"id": resource_id}
+
+
+def make_deps(read_clients: object, settings: object) -> Deps:
+    return Deps()
