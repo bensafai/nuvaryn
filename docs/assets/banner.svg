@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
+  <title id="t">Nuvaryn</title>
+  <desc id="d">A trigger wakes an agent, the agent proposes a plan, a human approves it, an executor acts once. Every step is recorded in the ledger.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#16213a"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="80" y="150" font-size="88" font-weight="700" fill="#f8fafc">Nuvaryn</text>
+    <text x="80" y="205" font-size="30" fill="#cbd5e1">Proactive AI agents that cannot act behind your back.</text>
+    <text x="80" y="245" font-size="22" fill="#94a3b8">A runtime on top of pydantic-ai: triggers, a durable ledger, human approvals, hard budget caps.</text>
+
+    <g font-size="22" text-anchor="middle">
+      <rect x="80" y="320" width="230" height="110" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <text x="195" y="365" font-weight="600" fill="#38bdf8">Trigger</text>
+      <text x="195" y="398" font-size="17" fill="#cbd5e1">webhook, schedule</text>
+
+      <rect x="380" y="320" width="230" height="110" rx="14" fill="#1e293b" stroke="#a78bfa" stroke-width="2"/>
+      <text x="495" y="365" font-weight="600" fill="#a78bfa">Agent</text>
+      <text x="495" y="398" font-size="17" fill="#cbd5e1">reads, proposes a plan</text>
+
+      <rect x="680" y="320" width="230" height="110" rx="14" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+      <text x="795" y="365" font-weight="600" fill="#fbbf24">Human</text>
+      <text x="795" y="398" font-size="17" fill="#cbd5e1">approves the plan hash</text>
+
+      <rect x="980" y="320" width="220" height="110" rx="14" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+      <text x="1090" y="365" font-weight="600" fill="#34d399">Executor</text>
+      <text x="1090" y="398" font-size="17" fill="#cbd5e1">acts once, with a receipt</text>
+    </g>
+    <g stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)">
+      <line x1="312" y1="375" x2="376" y2="375"/>
+      <line x1="612" y1="375" x2="676" y2="375"/>
+      <line x1="912" y1="375" x2="976" y2="375"/>
+    </g>
+
+    <rect x="80" y="480" width="1120" height="64" rx="12" fill="#0f172a" stroke="#475569" stroke-width="2" stroke-dasharray="6 6"/>
+    <text x="640" y="520" font-size="20" text-anchor="middle" fill="#cbd5e1">Ledger: every step is a row in SQLite or PostgreSQL. A crash never loses work or repeats a side effect.</text>
+  </g>
+</svg>

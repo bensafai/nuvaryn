@@ -5,7 +5,8 @@ someone dispatches work by hand. The agent reads what it needs, proposes a plan,
 approves the plan, and only then does an executor touch the outside world. Every step lands in one
 database, the ledger, so a crash never loses work and never repeats a side effect it should not.
 
-Start with the [Quickstart]. It takes about ten minutes and needs no API key.
+Start with the [Quickstart](quickstart.md). It takes about ten minutes and needs no API key.
+Learning how production agent systems work? Follow the [learning path](learn.md).
 
 ## Concepts
 
@@ -24,6 +25,15 @@ Read these in order the first time. Each page is short.
 
 - [GitHub issue triage](guides/github-triage.md): the reference application, end to end.
 - [Databases](databases.md): SQLite or PostgreSQL, and what changes between them.
+- [Deployment](deployment.md): processes, configuration and a single-VPS setup.
+- [Testing](testing.md): the pytest plugin and what the framework suite proves.
+
+## Background
+
+- [Learning path](learn.md): each production pattern mapped to its code and its test.
+- [Design and architecture](design.md): user stories, state machines, package layout.
+- [How Nuvaryn compares](comparison.md) to pydantic-ai alone, LangGraph, Temporal and others.
+- [FAQ](faq.md) and [roadmap](roadmap.md).
 
 ## Reference
 

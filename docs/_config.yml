@@ -1,0 +1,6 @@
+# GitHub Pages (Settings → Pages → Deploy from branch main, folder /docs).
+# shortcut: a built-in theme renders the Markdown as is, Mermaid diagrams stay code blocks;
+# move to a docs generator if the site needs navigation or diagrams.
+title: Nuvaryn
+description: Proactive agent runtime on top of pydantic-ai
+theme: jekyll-theme-cayman

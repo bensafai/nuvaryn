@@ -1,0 +1,11 @@
+{
+  "name": "nuvaryn",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pipx install uv && uv sync --locked --extra telemetry --extra openai",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "charliermarsh.ruff"],
+      "settings": {"python.defaultInterpreterPath": ".venv/bin/python"}
+    }
+  }
+}
