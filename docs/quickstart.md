@@ -7,7 +7,8 @@ database server, no network access to a model provider.
 ## 1. Create a project
 
 Until the first release, the `nuvaryn` package on PyPI only reserves the name, so run `nvrn`
-from a checkout:
+from a checkout. Run these lines from the folder that should hold the clone, not from inside it
+(if you already cloned and are inside `nuvaryn/`, run `cd ..` first):
 
 ```bash
 git clone https://github.com/bensafai/nuvaryn.git
@@ -159,10 +160,10 @@ an example. Nuvaryn never hard-codes one: it always comes from settings.
 
 ```bash
 uv run nvrn make:agent triage
-uv run pytest tests/agents/test_triage.py   # fails: the stubs are not filled in yet
+uv run pytest tests/agents/test_triage.py
 ```
 
-`make:agent` creates the package `app/agents/triage/` and prints how to enable it. In
+The test fails until you fill in the stubs. `make:agent` creates the package `app/agents/triage/` and prints how to enable it. In
 `nuvaryn.toml`, add `"triage"` to the `enabled` list of the existing `[agents]` table and append
 the agent's own table. Do not add a second `[agents]` header: TOML refuses a table declared twice.
 

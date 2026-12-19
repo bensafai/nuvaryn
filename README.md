@@ -81,10 +81,10 @@ No API key, no database server, no network access to a model provider. You need
 git clone https://github.com/bensafai/nuvaryn.git
 cd nuvaryn
 uv sync --all-extras
-uv run pytest tests/integration/test_hello_world.py   # the hello world, end to end, offline
+uv run pytest tests/integration/test_hello_world.py
 ```
 
-That test creates a project, lets a fake model propose a plan, checks that nothing happened yet,
+The last line runs the hello world end to end, offline. That test creates a project, lets a fake model propose a plan, checks that nothing happened yet,
 approves the plan, and checks that the executor ran exactly once. To walk the same loop by hand in
 your own project, follow the [Quickstart](docs/quickstart.md). After the first release it starts
 with:

@@ -124,11 +124,11 @@ sudo -u postgres createdb --owner nuvaryn nuvaryn
 ### 2. Deploy the project
 
 Copy your project (the directory `nvrn init` created) to `/srv/agents/app`, then as the `agents`
-user:
+user (add the provider extras you use to the `nuvaryn[postgres]` line):
 
 ```text
 cd /srv/agents/app
-uv add "nuvaryn[postgres]"               # plus the provider extras you use
+uv add "nuvaryn[postgres]"
 uv sync --frozen
 ```
 

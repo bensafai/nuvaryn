@@ -13,8 +13,10 @@ Everything here runs offline. You never need an API key.
 git clone https://github.com/bensafai/nuvaryn.git
 cd nuvaryn
 uv sync --all-extras
-uv run pytest -q          # the whole suite, offline
+uv run pytest -q
 ```
+
+The last line runs the whole suite, offline.
 
 ## Suggested route
 

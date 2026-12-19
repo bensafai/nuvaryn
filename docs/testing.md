@@ -24,11 +24,11 @@ never passes it.
 
 ## In the framework repository
 
-From the repository root:
+From the repository root (pyright runs in strict mode):
 
 ```text
 uv run ruff check . && uv run ruff format --check .
-uv run pyright                                   # strict
+uv run pyright
 uv run coverage run --branch --source=nuvaryn -m pytest
 uv run coverage json && uv run python scripts/check_coverage.py
 scripts/check_licenses.sh
