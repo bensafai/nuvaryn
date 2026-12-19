@@ -38,10 +38,10 @@ def make_agent(
             typer.echo(f"{label} {path}")
     for path in result.kept:
         typer.echo(f"kept modified {path} (use --force to overwrite)", err=True)
+    # No [agents] header: every project already has one, and a second is a TOML error.
     typer.echo(
-        f"\nTo enable it, add to nuvaryn.toml:\n"
-        f"[agents]\n"
-        f'enabled = [..., "{name}"]\n\n'
+        f'\nTo enable it, add "{name}" to enabled in the existing [agents] table of\n'
+        f"nuvaryn.toml, and append:\n\n"
         f"[agents.{name}]\n"
         f'contract = "app.agents.{name}.contract:contract"'
     )

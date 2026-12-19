@@ -153,7 +153,9 @@ def test_prints_the_settings_lines_that_enable_the_agent(root: Path) -> None:
 
     assert code == 0, err
     assert '[agents.support]\ncontract = "app.agents.support.contract:contract"' in out
-    assert 'enabled = [..., "support"]' in out
+    assert 'add "support" to enabled in the existing [agents] table' in out
+    # a second [agents] header pasted below the generated one is a TOML error
+    assert "\n[agents]\n" not in out
 
 
 def test_a_name_that_collides_with_an_agent_module_is_refused(root: Path) -> None:

@@ -155,14 +155,15 @@ uv run nvrn make:agent triage
 uv run pytest tests/agents/test_triage.py   # fails: the stubs are not filled in yet
 ```
 
-`make:agent` creates the package `app/agents/triage/` and prints the lines that enable it. Add
-them to `nuvaryn.toml`:
+`make:agent` creates the package `app/agents/triage/` and prints how to enable it. In
+`nuvaryn.toml`, add `"triage"` to the `enabled` list of the existing `[agents]` table and append
+the agent's own table. Do not add a second `[agents]` header: TOML refuses a table declared twice.
 
 ```toml
 [agents]
-enabled = ["hello", "triage"]
+enabled = ["hello", "triage"]  # the existing line, with "triage" added
 
-[agents.triage]
+[agents.triage]  # appended
 contract = "app.agents.triage.contract:contract"
 ```
 
