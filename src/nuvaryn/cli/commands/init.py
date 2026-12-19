@@ -6,11 +6,14 @@ templates from the same values.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
-from importlib.metadata import version
+from importlib.metadata import distribution, version
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 import typer
 
@@ -52,6 +55,21 @@ GITHUB_ENV = (
 EXAMPLES = ("github-triage",)
 # Created by tools or by `nvrn migrate`, never by the templates, so never a conflict.
 IGNORED = {".git", ".venv", "var", "uv.lock", ".env", PROJECT_DIR, "__pycache__", ".pytest_cache"}
+
+
+def uv_source(direct_url: str | None) -> str:
+    """The [tool.uv.sources] block for a nuvaryn installed from a local directory, else "".
+
+    Before a release the pinned version exists only in a checkout, so a project generated from one
+    must resolve nuvaryn there. `direct_url` is the PEP 610 record, absent for index installs.
+    """
+    record: dict[str, Any] = json.loads(direct_url) if direct_url else {}
+    if "dir_info" not in record:
+        return ""
+    # A JSON string is a valid TOML basic string, so json.dumps quotes and escapes the path.
+    path = json.dumps(url2pathname(urlparse(str(record["url"])).path))
+    editable = str(bool(record["dir_info"].get("editable"))).lower()
+    return f"\n[tool.uv.sources]\nnuvaryn = {{ path = {path}, editable = {editable} }}\n"
 
 
 def lock(root: Path) -> None:
@@ -136,6 +154,7 @@ def init(
         ),
         "database_env": DATABASE_ENV if database == "postgres" else "",
         "nuvaryn_version": version("nuvaryn"),
+        "nuvaryn_source": uv_source(distribution("nuvaryn").read_text("direct_url.json")),
         "triggers": f"[{', '.join(BINDINGS[t] for t in bound)}]",
         "trigger_env": GITHUB_ENV if "github" in bound else "",
     }

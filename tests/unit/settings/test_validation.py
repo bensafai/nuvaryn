@@ -187,3 +187,12 @@ def test_timezones_must_be_iana_names(project: Callable[..., Path]) -> None:
     assert "IANA" in issues["budget.timezone"]
     berlin = project('[budget]\ndaily_cap_usd = "5"\ntimezone = "Europe/Berlin"\n')
     assert load_settings(berlin, env={}).settings.budget.timezone == "Europe/Berlin"
+
+
+def test_a_toml_syntax_error_is_a_settings_issue_with_file_and_line(
+    project: Callable[..., Path],
+) -> None:
+    root = project('[budget]\ndaily_cap_usd = "5"\n[budget]\n')  # a table declared twice
+    issues = _issues(root, env={})
+    assert list(issues) == [str(root / "nuvaryn.toml")]
+    assert "line 3" in issues[str(root / "nuvaryn.toml")]

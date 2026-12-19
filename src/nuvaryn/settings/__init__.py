@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
@@ -86,7 +87,11 @@ def load_settings(
     env = os.environ if env is None else env
     profile = profile or env.get("NUVARYN_PROFILE") or DEFAULT_PROFILE
 
-    base, overlays = sources.read_toml(settings_file or root / sources.SETTINGS_FILE)
+    path = settings_file or root / sources.SETTINGS_FILE
+    try:
+        base, overlays = sources.read_toml(path)
+    except tomllib.TOMLDecodeError as exc:
+        raise SettingsError([SettingsIssue(str(path), "toml", str(exc))]) from None
     overlay = overlays.get(profile, {})
     dotenv = sources.read_dotenv(root / ".env", _TOP_LEVEL) if profile == DEFAULT_PROFILE else {}
     secrets_dir = env.get("NUVARYN_SECRETS_DIR")
