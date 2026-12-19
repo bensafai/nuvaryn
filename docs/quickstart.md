@@ -6,10 +6,17 @@ database server, no network access to a model provider.
 
 ## 1. Create a project
 
+Until the first release, the `nuvaryn` package on PyPI only reserves the name, so run `nvrn`
+from a checkout:
+
 ```bash
-uvx --from nuvaryn nvrn init hello --no-input
+git clone https://github.com/bensafai/nuvaryn.git
+uvx --from ./nuvaryn nvrn init hello --no-input
 cd hello
 ```
+
+After the first release, `uvx --from nuvaryn nvrn init hello --no-input` does the same without
+the clone.
 
 `init` writes a small project:
 

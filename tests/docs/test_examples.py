@@ -30,7 +30,7 @@ from nuvaryn.cli.main import app
 CODE = Path(__file__).resolve().parents[2]
 README = CODE / "README.md"
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```", re.MULTILINE | re.DOTALL)
-NVRN = re.compile(r"^(?:uv run |uvx --from nuvaryn )?nvrn (.+)$")
+NVRN = re.compile(r"^(?:uv run |uvx --from (?:\./)?nuvaryn )?nvrn (.+)$")
 
 
 def _sources() -> list[Path]:
