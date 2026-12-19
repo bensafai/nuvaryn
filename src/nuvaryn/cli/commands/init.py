@@ -73,7 +73,10 @@ def uv_source(direct_url: str | None) -> str:
 
 
 def lock(root: Path) -> None:
-    """Write uv.lock. Without it the project still works, and the message says how to create it."""
+    """Write uv.lock. Without uv the project still runs on this Python, so only a note.
+
+    A failed `uv lock` fails init: the manifest does not resolve, so `uv run` cannot start it.
+    """
     missing = f"uv.lock is missing: create it with `cd {root} && uv lock`"
     uv = shutil.which("uv")
     if uv is None:
@@ -84,7 +87,7 @@ def lock(root: Path) -> None:
         [uv, "lock"], cwd=root, check=False, capture_output=True, text=True
     )
     if done.returncode != 0:
-        typer.echo(f"`uv lock` failed, {missing}\n{done.stderr}", err=True)
+        fail(ExitCode.FAILED, f"`uv lock` failed, {missing}\n{done.stderr}")
 
 
 def _choose(
@@ -168,10 +171,10 @@ def init(
         fail(ExitCode.CONFLICT, f"{root} is not empty, conflicting files:\n{listing}\nuse --force")
     results = [scaffold(template, root, values, force=True) for template in templates]
     scaffold_project_migrations(root / PROJECT_DIR)
-    if not (root / "uv.lock").exists():
-        lock(root)
     for result in results:
         for label, paths in (("created", result.created), ("overwritten", result.overwritten)):
             for path in paths:
                 typer.echo(f"{label} {path}")
+    if not (root / "uv.lock").exists():
+        lock(root)  # after the listing, so a failure is the last thing printed
     typer.echo(f"next: cd {name} && uv run pytest", err=True)
