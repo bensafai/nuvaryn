@@ -80,6 +80,25 @@ def test_guard_error_is_skipped_guard_with_guard_error() -> None:
     assert (decision.outcome, decision.reason) == ("skipped_guard", "guard_error")
 
 
+def test_an_async_guard_never_passes_an_event() -> None:
+    async def reject(event: GuardEvent) -> bool:
+        return False
+
+    decision = evaluate_guard(reject, EVENT)  # type: ignore[arg-type]
+    assert decision is not None
+    assert (decision.outcome, decision.reason) == ("skipped_guard", "guard_error")
+
+
+def test_a_guard_result_without_a_truth_value_is_a_guard_error() -> None:
+    class Ambiguous:
+        def __bool__(self) -> bool:
+            raise ValueError("no single truth value")
+
+    decision = evaluate_guard(lambda event: Ambiguous(), EVENT)  # type: ignore[arg-type,return-value]
+    assert decision is not None
+    assert decision.reason == "guard_error"
+
+
 def test_passing_or_absent_guard_decides_nothing() -> None:
     def accept(event: GuardEvent) -> bool:
         return event.actor == "octocat"

@@ -10,7 +10,7 @@ from typing import Annotated
 import typer
 
 from nuvaryn.adapters.ledger.repo import SqlLedger
-from nuvaryn.cli.commands.approvals import run_ledger
+from nuvaryn.cli.commands.approvals import RowId, printable, run_ledger
 from nuvaryn.cli.main import CliState
 from nuvaryn.orchestration.ports import RunDetail, RunRow
 from nuvaryn.settings import Settings
@@ -70,7 +70,7 @@ def list_(
 
 
 @app.command()
-def show(ctx: typer.Context, run_id: int) -> None:
+def show(ctx: typer.Context, run_id: RowId) -> None:
     """Show a run with its events, calls, cost, plan, approval and executions."""
     state: CliState = ctx.obj
 
@@ -88,12 +88,12 @@ def _text(d: RunDetail) -> str:
         f"run: {run.id} ({run.state}) agent {run.agent_name}",
         f"trace: {run.trace_id}",
         f"contract: {run.contract_version} {run.contract_hash}",
-        f"failure: {run.failure_reason or '-'}",
+        f"failure: {printable(run.failure_reason)}",
         "history:",
-        *(f"  {h.from_state or '-'} -> {h.to_state} ({h.reason or '-'})" for h in d.history),
+        *(f"  {h.from_state or '-'} -> {h.to_state} ({printable(h.reason)})" for h in d.history),
         "events:",
         *(
-            f"  {e.id} {e.source} {e.event_type} "
+            f"  {e.id} {e.source} {printable(e.event_type)} "
             + (
                 json.dumps(e.payload)
                 if e.content_pruned_at is None
@@ -117,10 +117,10 @@ def _text(d: RunDetail) -> str:
         ]
     if d.approval is not None:
         a = d.approval
-        lines.append(f"approval: {a.id} {a.state} by {a.decider or '-'}")
+        lines.append(f"approval: {a.id} {a.state} by {printable(a.decider)}")
     for x in d.executions:
         e = x.execution
-        lines.append(f"execution: {e.id} {e.action_type} {e.state} {e.external_ref or '-'}")
+        lines.append(f"execution: {e.id} {e.action_type} {e.state} {printable(e.external_ref)}")
         lines += [
             f"  attempt {t.attempt_no} {t.kind} -> {t.receipt.status if t.receipt else 'open'}"
             for t in x.attempts

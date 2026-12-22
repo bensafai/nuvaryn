@@ -15,7 +15,7 @@ from pydantic_ai.exceptions import ModelAPIError
 
 from nuvaryn.routing.domain.pricing import Price, cost_nanos, effective_price
 from nuvaryn.routing.domain.worst_case import utf8_input_bound, worst_case_nanos
-from nuvaryn.routing.metering import OfflineRefusal, RunMeter
+from nuvaryn.routing.metering import USAGE_NOT_REPORTED, OfflineRefusal, RunMeter
 from nuvaryn.routing.ports import PriceBook
 from nuvaryn.routing.roles import ResolvedRole, resolve_chain
 from nuvaryn.settings.models import ModelsSettings
@@ -94,6 +94,7 @@ class MeteredEmbedder:
             await meter.sink.close(call_id, CallActuals(error=type(exc).__name__))
             raise
         tokens = result.usage.input_tokens
+        reported = tokens > 0 or bound == 0  # as in MeteredModel: unknown cost is not zero cost
         await meter.sink.close(
             call_id,
             CallActuals(
@@ -101,7 +102,10 @@ class MeteredEmbedder:
                 answered_model=result.model_name,
                 input_tokens=tokens,
                 output_tokens=0,
-                actual_nanos=cost_nanos(price, input_tokens=tokens, output_tokens=0),
+                actual_nanos=cost_nanos(price, input_tokens=tokens, output_tokens=0)
+                if reported
+                else None,
+                error=None if reported else USAGE_NOT_REPORTED,
             ),
         )
         return result.embeddings

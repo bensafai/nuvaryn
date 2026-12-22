@@ -20,18 +20,25 @@ _MTOK = 1_000_000
 _SNAPSHOT_PROVIDERS = {"openai", "anthropic", "google"}
 
 
+def price_of(p: PriceSettings) -> Price:
+    return Price(p.input_per_mtok, p.output_per_mtok, p.cache_write_per_mtok)
+
+
 class SnapshotPriceBook:
     def __init__(self, overrides: Mapping[str, Mapping[str, PriceSettings]]) -> None:
         self._overrides = {
-            provider: {
-                model: Price(p.input_per_mtok, p.output_per_mtok) for model, p in models.items()
-            }
+            provider: {model: price_of(p) for model, p in models.items()}
             for provider, models in overrides.items()
         }
         canonical = json.dumps(
             {
                 provider: {
-                    m: [str(p.input_per_mtok), str(p.output_per_mtok)] for m, p in models.items()
+                    m: [
+                        str(rate)
+                        for rate in (p.input_per_mtok, p.output_per_mtok, p.cache_write_per_mtok)
+                        if rate is not None
+                    ]
+                    for m, p in models.items()
                 }
                 for provider, models in self._overrides.items()
             },
@@ -46,11 +53,18 @@ class SnapshotPriceBook:
             return override
         if provider not in _SNAPSHOT_PROVIDERS:
             return None
-        # shortcut: priced at one million tokens, which selects the highest context tier, and cache
-        # write premiums are not priced; upgrade to per-usage pricing if actuals must match bills.
-        usage = genai_prices.Usage(input_tokens=_MTOK, output_tokens=_MTOK)
+        # shortcut: priced at one million tokens, which selects the highest context tier, and every
+        # cache write at the longest retention; upgrade to per-usage pricing if actuals must match
+        # bills.
+        plain = {"input_tokens": _MTOK, "output_tokens": _MTOK}
+        written = plain | {"cache_write_tokens": _MTOK}
         try:
-            calc = genai_prices.calc_price(usage, model, provider_id=provider)
+            calc, *writes = (
+                genai_prices.calc_price(genai_prices.Usage(**u), model, provider_id=provider)
+                for u in (plain, written, written | {"cache_write_1h_tokens": _MTOK})
+            )
         except LookupError:
             return None
-        return Price(Decimal(calc.input_price), Decimal(calc.output_price))
+        rate = Decimal(calc.input_price)
+        write_rate = max(Decimal(w.input_price) for w in writes)
+        return Price(rate, Decimal(calc.output_price), write_rate if write_rate > rate else None)

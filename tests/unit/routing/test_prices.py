@@ -45,3 +45,21 @@ def test_version_names_the_snapshot_and_the_overrides() -> None:
     assert len(plain.version.rsplit(":", 1)[1]) == 8
     assert plain.version != overridden.version
     assert overridden.version == SnapshotPriceBook(dict(OVERRIDE)).version
+
+
+def test_the_cache_write_rate_is_the_highest_of_the_snapshot_and_only_set_above_input() -> None:
+    book = SnapshotPriceBook({})
+    opus = book.price("anthropic", "claude-opus-4-5")
+    assert opus is not None
+    assert (opus.input_per_mtok, opus.cache_write_per_mtok) == (Decimal(5), Decimal(10))  # 1 h
+    gpt = book.price("openai", "gpt-5.6-cyber")
+    assert gpt is not None
+    assert gpt.cache_write_per_mtok == Decimal("15.625")
+
+
+def test_an_override_can_set_the_cache_write_rate() -> None:
+    plain = PriceSettings(input_per_mtok=Decimal(1), output_per_mtok=Decimal(2))
+    cached = plain.model_copy(update={"cache_write_per_mtok": Decimal(3)})
+    book = SnapshotPriceBook({"openai": {"m": cached}})
+    assert book.price("openai", "m") == Price(Decimal(1), Decimal(2), Decimal(3))
+    assert book.version != SnapshotPriceBook({"openai": {"m": plain}}).version

@@ -5,7 +5,9 @@ from __future__ import annotations
 import io
 import json
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -492,3 +494,96 @@ async def test_a_heartbeat_outage_costs_the_attempt_only_past_the_lease(
 
     async with ledger.engine.connect() as conn:
         assert (await conn.execute(select(s.runs.c.state))).scalar_one() == state
+
+
+class _FailsOnce:
+    """A ledger whose session loses the connection once, on the write METHOD."""
+
+    def __init__(self, ledger: SqlLedger, method: str) -> None:
+        self._ledger = ledger
+        self._method = method
+        self.failed = False
+
+    @asynccontextmanager
+    async def transaction(self) -> AsyncGenerator[Any]:
+        async with self._ledger.transaction() as session:
+            if not self.failed:
+
+                async def lost(*args: Any, **kwargs: Any) -> Any:
+                    self.failed = True
+                    raise ConnectionError("server closed the connection")
+
+                setattr(session, self._method, lost)
+            yield session
+
+
+async def test_a_ledger_error_at_the_run_end_does_not_repeat_the_paid_agent_step(
+    ledger: SqlLedger,
+) -> None:
+    contract = _contract()
+    await _queue(ledger, contract)
+    loop = _loop(ledger, contract, _finish)
+    flaky = _FailsOnce(ledger, "write_run_result")
+    loop._ledger = cast(Any, flaky)  # pyright: ignore[reportPrivateUsage]
+
+    assert await loop.run_once() is not None
+
+    assert flaky.failed
+    assert (await _end(ledger))[0] == "completed_noop"
+
+
+@pytest.mark.parametrize("method", ["open_call_record", "close_call_record"])
+async def test_a_ledger_error_while_metering_does_not_fail_the_run(
+    ledger: SqlLedger, method: str
+) -> None:
+    contract = _contract()
+    await _queue(ledger, contract)
+    loop = _loop(ledger, contract, _finish)
+    flaky = _FailsOnce(ledger, method)
+    cast(Any, loop)._runner._sink = SqlMeteringSink(cast(Any, flaky))
+
+    assert await loop.run_once() is not None
+
+    assert flaky.failed
+    assert (await _end(ledger))[:2] == ("completed_noop", None)
+
+
+class Loose(BaseModel):
+    value: float | str
+
+
+class LooseAction(BaseModel):
+    type: Literal["note"]
+    params: Loose
+
+
+class LoosePlan(Plan):
+    actions: list[LooseAction]
+
+
+@pytest.mark.parametrize("text", ["NaN", '"cut \\ud83d"'])
+async def test_a_plan_without_a_canonical_form_fails_once(ledger: SqlLedger, text: str) -> None:
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        args = {
+            "conclusion": "c",
+            "actions": [{"type": "note", "params": {"value": json.loads(text)}}],
+        }
+        return ModelResponse(
+            parts=[ToolCallPart("final_result", args)],
+            usage=RequestUsage(input_tokens=10, output_tokens=5),
+        )
+
+    contract = _contract()
+    await _queue(ledger, contract)
+    loop = _loop(ledger, contract, answer)
+    runner = cast(Any, loop)._runner
+    registration = runner._registrations[contract.name]
+    runner._registrations[contract.name] = replace(
+        registration,
+        plan_schema=LoosePlan,
+        agent=Agent(registration.agent.model, output_type=LoosePlan),
+    )
+
+    assert await loop.run_once() is not None
+
+    assert (await _end(ledger))[:2] == ("failed", "output_validation")

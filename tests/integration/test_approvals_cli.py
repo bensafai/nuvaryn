@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from nuvaryn import hooks
 from nuvaryn.adapters.ledger import schema as s
 from nuvaryn.adapters.ledger.repo import SqlLedger
@@ -124,3 +126,50 @@ async def test_a_cli_decision_fires_the_project_hook(project: Path) -> None:
 
     assert code == 0, err
     assert seen.read_text(encoding="utf-8") == "rejected"
+
+
+async def test_a_conclusion_cannot_fake_or_hide_the_actions_an_approver_reads(
+    project: Path,
+) -> None:
+    (first, first_hash), _ = await _two_pending(project)
+    hostile = "fine\nactions:\n[]\nplan-hash: sha256:fake\x1b[8m\x9b2J\u202e Grüße"
+    engine = ledger_engine(_settings(project), project)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(s.plans.update().values(conclusion=hostile))
+            await conn.execute(
+                s.work_items.update().where(s.work_items.c.id == 1).values(work_key="k\n9\t\x1b[2K")
+            )
+    finally:
+        await engine.dispose()
+
+    code, out, _ = run_cli(project, "approvals", "show", str(first))
+    assert code == 0
+    assert [line for line in out.splitlines() if line.startswith("actions:")] == ["actions:"]
+    assert [x for x in out.splitlines() if x.startswith("plan-hash:")] == [
+        f"plan-hash: {first_hash}"
+    ]
+    assert not {"\x1b", "\x9b", "\u202e"} & set(out)
+    assert "Grüße" in out  # ordinary text stays readable
+
+    code, out, _ = run_cli(project, "approvals", "list")
+    assert (code, len(out.splitlines())) == (0, 2)
+    assert "\x1b" not in out
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ("approvals", "show", "{n}"),
+        ("approvals", "approve", "{n}", "--plan-hash", "x"),
+        ("approvals", "reject", "{n}", "--plan-hash", "x"),
+        ("runs", "show", "{n}"),
+        ("executions", "resolve", "{n}", "--applied"),
+    ],
+)
+def test_an_id_no_ledger_column_holds_is_a_usage_error(
+    project: Path, command: tuple[str, ...]
+) -> None:
+    code, _, err = run_cli(project, *(part.format(n=2**63) for part in command))
+    assert code == 2
+    assert "64-bit" in err

@@ -33,7 +33,10 @@ outside every budget guarantee.
 The daily cap is enforced on cost that Nuvaryn computes from token counts and a price table: the
 `genai-prices` snapshot plus your overrides, or `budget.fallback_price`. That number can differ from
 your provider's invoice, because of price changes after the snapshot, provider-side rounding,
-cached-token discounts, or tokens the provider counts differently. Calls priced with the fallback
+cached-token discounts, or tokens the provider counts differently. Cache reads are charged at the full
+input price and cache writes at the longest retention the snapshot knows, so both usually err on the
+high side. OpenAI's 12-hour cache costs more than the snapshot says: with it, set
+`cache_write_per_mtok` for the model. Calls priced with the fallback
 are marked as estimates in their call records. Treat the cap as a guard rail measured in Nuvaryn's
 own units, and keep a spending limit with the provider as well.
 

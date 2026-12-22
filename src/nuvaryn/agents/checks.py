@@ -7,6 +7,7 @@ Upstream classes are detected by MRO qualified-name strings, never by importing 
 from __future__ import annotations
 
 import importlib
+import inspect
 import types
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -90,6 +91,8 @@ def _resolve_all(contract: AgentContract, report: _Report) -> dict[str, object]:
     for path in (contract.deps_factory, contract.guard):
         if path in resolved and not callable(resolved[path]):
             report.add("NVR-A001", f"{path!r} is not callable")
+    if inspect.iscoroutinefunction(resolved.get(contract.guard or "")):
+        report.add("NVR-A001", f"guard {contract.guard!r} is async, a guard is a plain function")
     for action in contract.actions:
         params = resolved.get(action.params_schema)
         if params is not None and not (isinstance(params, type) and issubclass(params, BaseModel)):
@@ -174,6 +177,8 @@ def _plan_action_types(plan: type[BaseModel]) -> set[str] | None:
         type_field = member.model_fields.get("type")
         if type_field is None or get_origin(type_field.annotation) is not Literal:
             return None
+        if "params" not in member.model_fields:  # what the plan hash covers and the executor gets
+            return None
         found.update(str(v) for v in get_args(type_field.annotation))
     return found
 
@@ -185,7 +190,10 @@ def _check_plan(plan: object, contract: AgentContract, report: _Report) -> None:
     declared = {a.type for a in contract.actions}
     found = _plan_action_types(plan)
     if found is None:
-        report.add("NVR-A006", "plan actions must be a list of models with a Literal `type` field")
+        report.add(
+            "NVR-A006",
+            "plan actions must be a list of models with a Literal `type` and a `params` field",
+        )
     elif found != declared:
         missing, extra = sorted(declared - found), sorted(found - declared)
         report.add("NVR-A006", f"plan action types differ: missing {missing}, undeclared {extra}")

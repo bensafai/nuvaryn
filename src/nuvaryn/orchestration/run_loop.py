@@ -29,6 +29,7 @@ from nuvaryn.orchestration.ports import (
 )
 from nuvaryn.routing.ports import TelemetryExporter
 from nuvaryn.runtime.logging import bind_run
+from nuvaryn.runtime.outcome import write_outcome
 from nuvaryn.settings import Settings
 from nuvaryn.types import FencedRef, StaleFencingToken, usd_to_nanos
 
@@ -104,15 +105,22 @@ class RunLoop:
                     expires_at = self._clock.now() + self._approval_expiry
                     result = dataclasses.replace(result, approval_expires_at=expires_at)
                 try:
-                    async with self._ledger.transaction() as session:
-                        await session.save_transcript(ref, outcome.messages_json)
-                        effects = await session.write_run_result(ref, result)
+                    effects = await write_outcome(
+                        lambda: self._write_end(ref, outcome.messages_json, result)
+                    )
                 except StaleFencingToken:
                     pass  # lost after the agent step: recovery settles it
                 else:
                     _log_effects(result.plan.plan_hash if result.plan else None, effects)
                     await hooks.fire_all(_hook_events(claimed.run.id, result, effects))
         return claimed.run.id
+
+    async def _write_end(
+        self, ref: FencedRef, messages_json: bytes, result: RunResult
+    ) -> RunEndEffects:
+        async with self._ledger.transaction() as session:
+            await session.save_transcript(ref, messages_json)
+            return await session.write_run_result(ref, result)
 
     async def _attempt(self, claimed: Claimed, ref: FencedRef) -> AttemptOutcome | None:
         outcome: AttemptOutcome | None = None

@@ -51,7 +51,11 @@ def guard(event: GuardEvent) -> bool:
 ```
 
 Point the contract's `guard` field at it, for example `"app.agents.triage:guard"`. A guard slower
-than `dispatch.guard_warn_ms` is logged as a warning.
+than `dispatch.guard_warn_ms` is logged as a warning. A guard that raises skips the event with the
+reason `guard_error`, and an `async` guard is refused at registration.
+
+A work key has at most 512 characters. An event with a longer one is skipped with the reason
+`work_key_unresolvable`.
 
 ## Testing triggers
 

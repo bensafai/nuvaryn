@@ -46,6 +46,15 @@ class TriagePlan(Plan):
     actions: list[Annotated[AddLabelAction | CommentAction, Field(discriminator="type")]]
 
 
+class FlatAction(BaseModel):
+    type: Literal["add_label"]
+    label: str
+
+
+class FlatPlan(Plan):
+    actions: list[FlatAction]
+
+
 class LabelOnlyPlan(Plan):
     actions: list[AddLabelAction]
 
@@ -87,6 +96,7 @@ class WrapUpPrompt(AbstractCapability[object]):
 
 agent = Agent(TestModel(), output_type=TriagePlan)
 label_only = Agent(TestModel(), output_type=LabelOnlyPlan)
+flat = Agent(TestModel(), output_type=FlatPlan)
 not_a_plan = Agent(TestModel(), output_type=NotAPlan)
 wrapped = WrapperAgent(agent)
 not_an_agent = object()
@@ -134,6 +144,10 @@ class ReconcilingExecutor(LabelExecutor):
 
 def make_deps(read_clients, settings):
     return None
+
+
+async def async_guard(event):
+    return False
 
 
 def guard(event):

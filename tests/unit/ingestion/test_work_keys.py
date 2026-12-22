@@ -6,6 +6,7 @@ import pytest
 
 from nuvaryn.ingestion.domain.work_keys import (
     WorkKeyError,
+    manual_delivery_id,
     manual_work_key,
     render_work_key,
     work_key_issues,
@@ -54,3 +55,19 @@ def test_invalid_formats_are_reported(fmt: str, sources: list[str], fragment: st
 
 def test_manual_dispatch_key_contains_the_source_instance() -> None:
     assert manual_work_key("triage", "abc") == "triage:manual/abc"
+
+
+def test_a_key_too_long_for_a_database_index_is_unresolvable() -> None:
+    assert manual_work_key("triage", "k" * 400)
+    with pytest.raises(WorkKeyError, match="512"):
+        manual_work_key("triage", "k" * 512)
+    with pytest.raises(WorkKeyError, match="512"):
+        render_work_key("{host}", {"host": "h" * 513})
+
+
+def test_a_long_idempotency_key_keeps_its_identity_at_a_bounded_length() -> None:
+    assert manual_delivery_id("triage", "k-1") == "triage:k-1"
+    long, other = (manual_delivery_id("triage", "k" * 9000 + end) for end in "ab")
+    assert long == manual_delivery_id("triage", "k" * 9000 + "a")
+    assert long != other
+    assert len(long) <= 512

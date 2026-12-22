@@ -8,7 +8,7 @@ from typing import Annotated
 import typer
 
 from nuvaryn.adapters.ledger.repo import SqlLedger
-from nuvaryn.cli.commands.approvals import decider, run_ledger, service
+from nuvaryn.cli.commands.approvals import RowId, decider, run_ledger, service
 from nuvaryn.cli.errors import ExitCode, fail
 from nuvaryn.cli.main import CliState
 from nuvaryn.governance.ports import ExecutionView
@@ -21,7 +21,7 @@ app = typer.Typer(help="Operate on executions.", no_args_is_help=True)
 @app.command()
 def resolve(
     ctx: typer.Context,
-    execution_id: int,
+    execution_id: RowId,
     applied: Annotated[bool, typer.Option("--applied", help="The action took effect.")] = False,
     not_applied: Annotated[
         bool, typer.Option("--not-applied", help="It did not: the executor resends it.")

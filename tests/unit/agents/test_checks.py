@@ -87,6 +87,7 @@ def test_valid_contract_passes_every_check() -> None:
         ({"agent": "no_such_module_xyz:agent"}, "NVR-A001", "no_such_module_xyz"),
         ({"deps_factory": f"{M}"}, "NVR-A001", "module:attribute"),
         ({"guard": f"{M}:nope"}, "NVR-A001", "nope"),
+        ({"guard": f"{M}:async_guard"}, "NVR-A001", "async"),
         ({"agent": f"{M}:wrapped"}, "NVR-A002", "WrapperAgent"),
         ({"agent": f"{M}:not_an_agent"}, "NVR-A002", "Agent"),
         ({"agent": f"{M}:durable"}, "NVR-A003", "TemporalDurability"),
@@ -103,6 +104,7 @@ def test_valid_contract_passes_every_check() -> None:
             "NVR-A005",
             "nuvaryn.Plan",
         ),
+        ({"agent": f"{M}:flat", "plan_schema": f"{M}:FlatPlan"}, "NVR-A006", "params"),
         (
             {"agent": f"{M}:label_only", "plan_schema": f"{M}:LabelOnlyPlan"},
             "NVR-A006",

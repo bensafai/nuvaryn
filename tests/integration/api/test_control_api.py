@@ -209,3 +209,53 @@ async def test_one_idempotency_key_dispatches_each_agent_once(api: Api) -> None:
 
     assert (triage["duplicate"], report["duplicate"]) == (False, False)
     assert await post("report") == {"event_id": report["event_id"], "duplicate": True}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"agent": NaN}',
+        b'{"agent": 1, "\\ud800": "\\ud800"}',
+        b'{"agent": "triage", "payload": {"x": NaN}}',
+        b'{"agent": "triage", "payload": {"x": 1e999}}',
+    ],
+    ids=["nan", "surrogate", "payload nan", "payload infinity"],
+)
+async def test_an_invalid_body_is_a_well_formed_422_and_stores_nothing(
+    api: Api, body: bytes
+) -> None:
+    headers = OPS | {"Content-Type": "application/json"}
+
+    response = await api.client.post("/api/v1/dispatch", content=body, headers=headers)
+
+    assert (response.status_code, _code(response)) == (422, "validation_error")
+    assert await _rows(api.ledger, s.trigger_events) == []
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/runs/{n}"),
+        ("GET", "/runs?cursor={n}"),
+        ("GET", "/runs?since={n}"),
+        ("GET", "/approvals?cursor={n}"),
+        ("GET", "/approvals/{n}"),
+        ("POST", "/approvals/{n}/decision"),
+        ("POST", "/executions/{n}/resolution"),
+        ("GET", "/events/{n}"),
+    ],
+)
+@pytest.mark.parametrize("n", [2**63, -(2**63) - 1])
+async def test_a_number_no_ledger_column_holds_is_a_422(
+    api: Api, method: str, path: str, n: int
+) -> None:
+    body = (
+        {"resolution": "applied"}
+        if "resolution" in path
+        else {"decision": "reject", "plan_hash": "x"}
+    )
+    response = await api.client.request(
+        method, "/api/v1" + path.format(n=n), headers=OPS, json=body if method == "POST" else None
+    )
+
+    assert (response.status_code, _code(response)) == (422, "validation_error")

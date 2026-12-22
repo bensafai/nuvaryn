@@ -42,3 +42,15 @@ def test_unknown_model_uses_the_fallback_rate_and_is_estimated() -> None:
 def test_unknown_model_without_fallback_is_refused() -> None:
     with pytest.raises(UnpricedModel, match="p/m"):
         effective_price(None, None, provider="p", model="m")
+
+
+def test_cache_writes_cost_their_own_rate_and_are_part_of_the_input() -> None:
+    price = Price(Decimal(4), Decimal(20), cache_write_per_mtok=Decimal(5))
+    # 600 x $4/M + 400 x $5/M
+    assert (
+        cost_nanos(price, input_tokens=1000, output_tokens=0, cache_write_tokens=400) == 4_400_000
+    )
+    # a price without a write rate charges written tokens as input
+    assert (
+        cost_nanos(SONNET_LIKE, input_tokens=10, output_tokens=0, cache_write_tokens=10) == 30_000
+    )

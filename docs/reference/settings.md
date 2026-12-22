@@ -22,6 +22,7 @@ Settings come from, lowest to highest precedence: defaults, `nuvaryn.toml`, the 
 | `budget.timezone` | `str` | `'UTC'` |  | `NUVARYN_BUDGET__TIMEZONE` |
 | `budget.fallback_price.input_per_mtok` | `Decimal` | required |  | `NUVARYN_BUDGET__FALLBACK_PRICE__INPUT_PER_MTOK` |
 | `budget.fallback_price.output_per_mtok` | `Decimal` | required |  | `NUVARYN_BUDGET__FALLBACK_PRICE__OUTPUT_PER_MTOK` |
+| `budget.fallback_price.cache_write_per_mtok` | `Decimal \| None` | `None` |  | `NUVARYN_BUDGET__FALLBACK_PRICE__CACHE_WRITE_PER_MTOK` |
 | `budget.breaker_enabled` | `bool` | `True` |  | `NUVARYN_BUDGET__BREAKER_ENABLED` |
 | `models.offline` | `bool` | `False` |  | `NUVARYN_MODELS__OFFLINE` |
 | `models.request_timeout_s` | `float` | `60` |  | `NUVARYN_MODELS__REQUEST_TIMEOUT_S` |
@@ -37,6 +38,7 @@ Settings come from, lowest to highest precedence: defaults, `nuvaryn.toml`, the 
 | `models.embedding_roles.<name>.chain[].ceiling_enforced` | `bool` | `False` |  | `NUVARYN_MODELS__EMBEDDING_ROLES__<NAME>__CHAIN__CEILING_ENFORCED` |
 | `models.prices.<name>.<name>.input_per_mtok` | `Decimal` | required |  | `NUVARYN_MODELS__PRICES__<NAME>__<NAME>__INPUT_PER_MTOK` |
 | `models.prices.<name>.<name>.output_per_mtok` | `Decimal` | required |  | `NUVARYN_MODELS__PRICES__<NAME>__<NAME>__OUTPUT_PER_MTOK` |
+| `models.prices.<name>.<name>.cache_write_per_mtok` | `Decimal \| None` | `None` |  | `NUVARYN_MODELS__PRICES__<NAME>__<NAME>__CACHE_WRITE_PER_MTOK` |
 | `providers.<name>.api_key` | `SecretStr \| None` | `None` | yes | `NUVARYN_PROVIDERS__<NAME>__API_KEY` |
 | `ingestion.bot_identities` | `dict[str, list[str]]` | `{}` |  | `NUVARYN_INGESTION__BOT_IDENTITIES` |
 | `ingestion.self_event_drop` | `bool` | `True` |  | `NUVARYN_INGESTION__SELF_EVENT_DROP` |

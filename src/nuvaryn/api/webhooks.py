@@ -13,7 +13,7 @@ from sqlalchemy.exc import DBAPIError
 
 from nuvaryn.adapters.ledger.repo import SqlEventInbox
 from nuvaryn.api.auth import error_responses
-from nuvaryn.ingestion.domain.events import Duplicate, InvalidSignature
+from nuvaryn.ingestion.domain.events import Duplicate, InvalidSignature, UnstorablePayload
 from nuvaryn.ingestion.ports import EventNormalizer, SignatureVerifier
 from nuvaryn.ingestion.webhook import GitHubNormalizer, GitHubVerifier
 from nuvaryn.orchestration.ports import Clock
@@ -101,13 +101,15 @@ def webhook_router(
             return _reject("invalid_signature", 401, source, instance, request)
         try:
             payload: object = json.loads(body)
-        except ValueError:
+        except (ValueError, RecursionError):
             payload = None
         if not isinstance(payload, dict):
             return _reject("invalid_payload", 400, source, instance, request)
         event = normalizer(instance).normalize(delivery, payload)  # pyright: ignore[reportUnknownArgumentType]
         try:
             result = await inbox.store(event)
+        except UnstorablePayload:  # a redelivery would fail the same way
+            return _reject("invalid_payload", 400, source, instance, request)
         except DBAPIError:
             # Nothing was stored: the sender must redeliver, so answer retryable (spec Edge Cases)
             return _reject(

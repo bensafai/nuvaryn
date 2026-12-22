@@ -3,6 +3,7 @@ coalescing follow-up and catch-up."""
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import AsyncIterator, Callable
 from dataclasses import replace
 from pathlib import Path
@@ -13,7 +14,7 @@ from sqlalchemy import select
 
 from nuvaryn.adapters.ledger import schema as s
 from nuvaryn.adapters.ledger.migrations import upgrade_head
-from nuvaryn.adapters.ledger.repo import SqlEventInbox, SqlLedger
+from nuvaryn.adapters.ledger.repo import SqlEventInbox, SqlLedger, SqlLedgerSession
 from nuvaryn.agents.contract import AgentContract
 from nuvaryn.ingestion.dispatcher import Dispatcher, DispatchPolicy
 from nuvaryn.ingestion.domain.events import GuardEvent, IncomingEvent
@@ -84,7 +85,9 @@ class Harness:
         self.clock = clock
         self._n = 0
 
-    async def event(self, *, actor: str | None = None, source: Any = "manual") -> int:
+    async def event(
+        self, *, actor: str | None = None, source: Any = "manual", key: str = "42"
+    ) -> int:
         self._n += 1
         result = await SqlEventInbox(self.ledger, self.clock).store(
             IncomingEvent(
@@ -94,7 +97,7 @@ class Harness:
                 event_type="manual",
                 actor=actor,
                 event_time=self.clock.now(),
-                payload={"key": "42"},
+                payload={"key": key},
                 target_agent="triage",
                 trace_id=f"t-{self._n}",
             )
@@ -362,3 +365,38 @@ async def test_without_coalescing_a_run_takes_only_the_events_before_its_creatio
     second = await h.claim()
     assert second.run.id == follow_up
     assert [len(second.inputs), second.run.input_version] == [1, 2]
+
+
+@pytest.mark.parametrize("key", [secrets.token_hex(6000), "a\x00b"])
+async def test_a_hostile_key_does_not_block_the_next_event(h: Harness, key: str) -> None:
+    await h.event(key=key)
+    await h.event(key="fine")
+
+    await h.dispatch()
+
+    states = [e["state"] for e in await h.rows(s.trigger_events)]
+    assert "received" not in states
+    assert states[1] == "dispatched"
+
+
+async def test_an_event_whose_dispatch_fails_is_left_and_retried_on_the_next_pass(
+    h: Harness, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    broken = await h.event(key="broken")
+    await h.event(key="fine")
+    upsert = SqlLedgerSession.upsert_work_item
+
+    async def fails(self: SqlLedgerSession, agent: str, work_key: str) -> Any:
+        if work_key.endswith("broken"):
+            raise RuntimeError("cannot be dispatched")
+        return await upsert(self, agent, work_key)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(SqlLedgerSession, "upsert_work_item", fails)
+        await h.dispatch()
+    states = [e["state"] for e in await h.rows(s.trigger_events)]
+    assert states == ["received", "dispatched"]
+    assert f"event {broken}" in caplog.text
+
+    await h.dispatch()
+    assert [e["state"] for e in await h.rows(s.trigger_events)] == ["dispatched"] * 2

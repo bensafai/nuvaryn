@@ -36,7 +36,13 @@ from nuvaryn.adapters.ledger.migrations import pending_revisions
 from nuvaryn.adapters.ledger.sqlite import READ_ONLY
 from nuvaryn.governance.domain.execution_policy import AttemptKind, NextState
 from nuvaryn.governance.ports import ClaimedExecution, ExecutionView, NewExecution, Receipt
-from nuvaryn.ingestion.domain.events import Duplicate, IncomingEvent, Stored, StoreResult
+from nuvaryn.ingestion.domain.events import (
+    Duplicate,
+    IncomingEvent,
+    Stored,
+    StoreResult,
+    UnstorablePayload,
+)
 from nuvaryn.orchestration.domain.budget import budget_day, call_fits, settle
 from nuvaryn.orchestration.domain.retention import PLAN_HOLDING_EXECUTIONS, cutoff
 from nuvaryn.orchestration.domain.run_states import (
@@ -73,6 +79,7 @@ from nuvaryn.orchestration.ports import (
     TriggerEventRow,
     WorkItemRow,
 )
+from nuvaryn.runtime.outcome import write_outcome
 from nuvaryn.types import (
     BudgetDay,
     BudgetExceeded,
@@ -84,7 +91,7 @@ from nuvaryn.types import (
     NotFound,
     StaleFencingToken,
     UsdNanos,
-    replace_surrogates,
+    storable_text,
 )
 
 
@@ -159,11 +166,11 @@ class SqlLedgerSession:
 
     # dispatch
 
-    async def next_received_events(self, limit: int) -> Sequence[TriggerEventRow]:
+    async def next_received_events(self, limit: int, after: int = 0) -> Sequence[TriggerEventRow]:
         e = s.trigger_events
         stmt = (
             select(*_columns(e, TriggerEventRow))
-            .where(e.c.state == "received")
+            .where(e.c.state == "received", e.c.id > after)
             .order_by(e.c.id)
             .limit(limit)
         )
@@ -1385,13 +1392,13 @@ class SqlEventInbox:
 
     async def store(self, event: IncomingEvent) -> StoreResult:
         e = s.trigger_events
-        fields = {
-            k: replace_surrogates(v) if isinstance(v, str) else v
-            for k, v in dataclasses.asdict(event).items()
-        }
-        payload = json.dumps(dict(event.payload), ensure_ascii=False)
-        values = fields | {
-            "payload": json.loads(replace_surrogates(payload)),
+        try:
+            payload = json.dumps(dict(event.payload), ensure_ascii=False, allow_nan=False)
+            stored = json.loads(storable_text(payload))
+        except (ValueError, RecursionError) as exc:
+            raise UnstorablePayload(f"payload is not storable JSON: {exc}") from exc
+        values = {f.name: getattr(event, f.name) for f in dataclasses.fields(event)} | {
+            "payload": stored,
             "received_at": self._clock.now(),
             "state": "received",
         }
@@ -1405,22 +1412,28 @@ class SqlEventInbox:
             new_id = (await session.connection.execute(stmt)).scalar_one_or_none()
             if new_id is None:
                 existing = select(e.c.id).where(
-                    e.c.source == event.source, e.c.delivery_id == values["delivery_id"]
+                    e.c.source == event.source, e.c.delivery_id == event.delivery_id
                 )
                 return Duplicate((await session.connection.execute(existing)).scalar_one())
         return Stored(new_id)
 
 
 class SqlMeteringSink:
-    """`MeteringSink` writing call records, one short transaction each."""
+    """`MeteringSink` writing call records, one short transaction each, retried in an outage."""
 
     def __init__(self, ledger: SqlLedger) -> None:
         self._ledger = ledger
 
     async def open(self, rec: NewCallRecord) -> int:
-        async with self._ledger.transaction() as session:
-            return await session.open_call_record(rec.run, rec)
+        async def write() -> int:
+            async with self._ledger.transaction() as session:
+                return await session.open_call_record(rec.run, rec)
+
+        return await write_outcome(write)
 
     async def close(self, call_id: int, actual: CallActuals) -> None:
-        async with self._ledger.transaction() as session:
-            await session.close_call_record(call_id, actual)
+        async def write() -> None:
+            async with self._ledger.transaction() as session:
+                await session.close_call_record(call_id, actual)
+
+        await write_outcome(write)

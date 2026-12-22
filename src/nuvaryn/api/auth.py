@@ -7,6 +7,7 @@ Every error of the control API uses the body `{"error": {"code", "message", "det
 from __future__ import annotations
 
 import hmac
+import json
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Annotated, Any, Literal
 
@@ -18,7 +19,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
 from nuvaryn.settings.models import ApiToken
-from nuvaryn.types import NotFound
+from nuvaryn.types import NotFound, storable_text
 
 type Scope = Literal["read", "approve"]
 _RANK: dict[str, int] = {"read": 0, "approve": 1}
@@ -80,7 +81,10 @@ def install_error_handlers(app: FastAPI) -> None:
 
     async def invalid(_: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, RequestValidationError)  # noqa: S101 - registered for it only
-        details = {"errors": exc.errors()}
+        # without the input: it may hold NaN or half a surrogate pair, which no response can carry
+        errors = [{k: v for k, v in e.items() if k != "input"} for e in exc.errors()]
+        text = json.dumps(errors, ensure_ascii=False, default=str)  # `ctx` may hold an exception
+        details = {"errors": json.loads(storable_text(text))}
         return error_response(ApiError(422, "validation_error", "invalid request", details=details))
 
     async def not_found(_: Request, exc: Exception) -> JSONResponse:

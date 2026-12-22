@@ -147,14 +147,33 @@ async def test_unknown_source_or_instance_is_404(ledger: SqlLedger, path: str) -
     assert response.status_code == 404
 
 
-async def test_signed_body_that_is_not_json_is_400(ledger: SqlLedger) -> None:
-    body = b"not json"
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"not json",
+        b'{"action": "opened", "x": NaN}',
+        b'{"action": "opened", "x": 1e999}',
+    ],
+    ids=["text", "nan", "infinity"],
+)
+async def test_signed_body_that_is_not_storable_json_is_400(ledger: SqlLedger, body: bytes) -> None:
     async with _client(ledger) as client:
         response = await client.post(
             "/webhooks/github/github.com", content=body, headers=_headers(body)
         )
     assert response.status_code == 400
     assert await _count(ledger, s.trigger_events) == 0
+
+
+async def test_extreme_nesting_is_never_a_server_error(ledger: SqlLedger) -> None:
+    body = b'{"x": ' + b"[" * 100_000 + b"]" * 100_000 + b"}"
+    async with _client(ledger, _settings(max_body_bytes=10**6)) as client:
+        response = await client.post(
+            "/webhooks/github/github.com", content=body, headers=_headers(body)
+        )
+    # the depth the JSON parser accepts differs between Python versions
+    assert response.status_code in (202, 400)
+    assert await _count(ledger, s.trigger_events) == (response.status_code == 202)
 
 
 async def test_health_probes(ledger: SqlLedger) -> None:

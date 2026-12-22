@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from pydantic_ai.embeddings import EmbeddingModel, EmbeddingResult
 from pydantic_ai.embeddings.settings import EmbeddingSettings
 from pydantic_ai.embeddings.test import TestEmbeddingModel
+from pydantic_ai.usage import RequestUsage
 
 from nuvaryn.routing.domain.pricing import Price
 from nuvaryn.routing.embedder import MeteredEmbedder
@@ -157,3 +159,15 @@ async def test_offline_mode_refuses_before_any_network_access() -> None:
 async def test_unknown_role_is_an_error(make: Make) -> None:
     with pytest.raises(LookupError, match="'summary'"):
         await make(_Sink([])).embed(["x"], role="summary")
+
+
+async def test_an_answer_without_usage_has_no_actual_cost() -> None:
+    class Silent(TestEmbeddingModel):
+        async def embed(self, *args: Any, **kwargs: Any) -> EmbeddingResult:
+            return replace(await super().embed(*args, **kwargs), usage=RequestUsage())
+
+    sink = _Sink([])
+
+    await _embedder(Silent("emb", dimensions=4), sink).embed(["some text"], role="search")
+
+    assert (sink.closed[0].actual_nanos, sink.closed[0].error) == (None, "usage_not_reported")

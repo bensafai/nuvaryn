@@ -84,6 +84,7 @@ class AgentsSettings(_Section):
 class PriceSettings(_Section):
     input_per_mtok: Decimal = Field(ge=0)
     output_per_mtok: Decimal = Field(ge=0)
+    cache_write_per_mtok: Decimal | None = Field(default=None, ge=0)  # unset: the input rate
 
 
 class BudgetSettings(_Section):

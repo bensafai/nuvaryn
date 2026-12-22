@@ -13,7 +13,7 @@ import typer
 from nuvaryn.adapters.ledger.repo import SqlEventInbox, SqlLedger
 from nuvaryn.cli.errors import ExitCode, fail
 from nuvaryn.cli.main import CliState
-from nuvaryn.ingestion.domain.events import IncomingEvent, Stored, StoreResult
+from nuvaryn.ingestion.domain.events import IncomingEvent, Stored, StoreResult, UnstorablePayload
 from nuvaryn.ingestion.domain.work_keys import manual_delivery_id
 from nuvaryn.runtime.clock import SystemClock
 from nuvaryn.runtime.roles import PendingMigrations, ledger_engine, require_current_schema
@@ -62,6 +62,8 @@ def dispatch(
         result = anyio.run(_store, state.load().settings, state.root.resolve(), event)
     except PendingMigrations as exc:
         fail(ExitCode.PENDING_MIGRATIONS, str(exc))
+    except UnstorablePayload as exc:
+        fail(ExitCode.USAGE, str(exc))
     duplicate = not isinstance(result, Stored)
     if state.json:
         typer.echo(json.dumps({"event_id": result.id, "duplicate": duplicate}))

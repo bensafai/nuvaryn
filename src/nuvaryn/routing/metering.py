@@ -13,10 +13,12 @@ from typing import Any, cast
 from pydantic import TypeAdapter
 from pydantic_ai import RunContext
 from pydantic_ai.messages import (
+    CachePoint,
     ModelMessage,
     ModelMessagesTypeAdapter,
     ModelRequest,
     ModelResponse,
+    UserPromptPart,
     is_multi_modal_content,
 )
 from pydantic_ai.models import Model, ModelRequestContext, ModelRequestParameters, StreamedResponse
@@ -36,6 +38,7 @@ from nuvaryn.routing.roles import ResolvedRole
 from nuvaryn.types import CallActuals, NewCallRecord
 
 _PARAMS = TypeAdapter(ModelRequestParameters)
+USAGE_NOT_REPORTED = "usage_not_reported"  # call record error, its actual cost stays unknown
 
 
 class UnmeteredModelError(Exception):
@@ -121,7 +124,12 @@ class MeteredModel(WrapperModel):
                 output_ceiling_tokens=ceiling,
                 input_tokens_bound=bound,
                 input_bound_method="utf8_bytes",
-                worst_case_nanos=worst_case_nanos(price, input_bound=bound, output_ceiling=ceiling),
+                worst_case_nanos=worst_case_nanos(
+                    price,
+                    input_bound=bound,
+                    output_ceiling=ceiling,
+                    cache_writes=_may_write_cache(entry.provider, settings, messages),
+                ),
                 price_snapshot_version=self.prices.version,
                 price_estimated=estimated,
             )
@@ -135,7 +143,10 @@ class MeteredModel(WrapperModel):
             await meter.sink.close(call_id, CallActuals(error=type(exc).__name__))
             raise
         usage = response.usage
-        meter.used_output_tokens += usage.output_tokens
+        # Every request has input, so no input tokens means the provider reported no usage. Its cost
+        # is unknown, not zero: settlement counts the record at its worst case.
+        reported = usage.input_tokens > 0
+        meter.used_output_tokens += usage.output_tokens if reported else ceiling
         breached = usage.output_tokens > ceiling
         await meter.sink.close(
             call_id,
@@ -145,9 +156,15 @@ class MeteredModel(WrapperModel):
                 input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens,
                 actual_nanos=cost_nanos(
-                    price, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens
-                ),
+                    price,
+                    input_tokens=usage.input_tokens,
+                    output_tokens=usage.output_tokens,
+                    cache_write_tokens=usage.cache_write_tokens,
+                )
+                if reported
+                else None,
                 ceiling_breached=breached,
+                error=None if reported else USAGE_NOT_REPORTED,
             ),
         )
         if breached:
@@ -190,6 +207,25 @@ def _reasoning(settings: Mapping[str, Any], params: ModelRequestParameters) -> b
     return any(
         ("thinking" in key or "reasoning" in key) and value not in (None, False)
         for key, value in settings.items()
+    )
+
+
+def _may_write_cache(
+    provider: str, settings: Mapping[str, Any], messages: list[ModelMessage]
+) -> bool:
+    """Whether the provider may bill prompt cache writes, judged conservatively. Anthropic caches
+    only on request, others (OpenAI since GPT-5.6) without being asked."""
+    if provider != "anthropic":
+        return True
+    return any(
+        "cache" in key and value not in (None, False) for key, value in settings.items()
+    ) or any(
+        isinstance(part, UserPromptPart)
+        and not isinstance(part.content, str)
+        and any(isinstance(item, CachePoint) for item in part.content)
+        for message in messages
+        if isinstance(message, ModelRequest)
+        for part in message.parts
     )
 
 

@@ -125,3 +125,11 @@ def test_payload_file_is_stored_on_the_event(project: Path) -> None:
 
     [event] = _run_dispatcher(project)["trigger_events"]
     assert event["payload"]["data"] == {"issue": 7}
+
+
+def test_a_payload_that_is_not_storable_json_is_a_usage_error(project: Path) -> None:
+    (project / "payload.json").write_text('{"x": NaN}', encoding="utf-8")
+
+    code, _, err = _cli(project, "dispatch", "triage", "--payload", str(project / "payload.json"))
+
+    assert (code, "not storable JSON" in err) == (2, True)

@@ -44,7 +44,7 @@ at once, each with a code:
 | NVR-A003 | A forbidden capability, such as durable execution or `SpendLimits`. See [Known limits](../limits.md). |
 | NVR-A004 | Deferred-tool approval: a tool with `requires_approval=True`, or deferred tool output. |
 | NVR-A005 | The agent's output type is not the plan schema. |
-| NVR-A006 | The plan's action types and the contract's `actions` differ. |
+| NVR-A006 | The plan's action types and the contract's `actions` differ, or an action model has no `params` field. |
 | NVR-A007 | A `reconcilable` action whose executor has no `reconcile`. |
 | NVR-A008 | The model role does not exist in settings. |
 | NVR-A009 | The work key uses unknown fields or lacks a source-instance field. |

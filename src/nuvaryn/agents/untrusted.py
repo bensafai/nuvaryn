@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
-from nuvaryn.types import replace_surrogates
+from nuvaryn.types import storable_text
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 PREAMBLE = (
@@ -40,7 +40,7 @@ def new_boundary() -> str:
 
 
 def _escape(content: str) -> str:
-    return replace_surrogates(content).replace("<<<", "<<\\<").replace(">>>", ">>\\>")
+    return storable_text(content).replace("<<<", "<<\\<").replace(">>>", ">>\\>")
 
 
 def untrusted_block(content: str, *, label: str, boundary: str) -> str:

@@ -27,9 +27,19 @@ from nuvaryn.orchestration.ports import ApprovalRow
 from nuvaryn.runtime.clock import SystemClock
 from nuvaryn.runtime.roles import PendingMigrations, ledger_engine, require_current_schema
 from nuvaryn.settings import Settings
-from nuvaryn.types import Micros, NotFound
+from nuvaryn.types import Micros, NotFound, bigint
 
 app = typer.Typer(help="Inspect and decide approvals.", no_args_is_help=True)
+
+
+def _row_id(value: int) -> int:
+    try:
+        return bigint(value)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
+
+
+RowId = Annotated[int, typer.Argument(callback=_row_id)]
 
 
 def run_ledger[T](state: CliState, work: Callable[[SqlLedger, Settings], Awaitable[T]]) -> T:
@@ -70,6 +80,12 @@ def service(
     )
 
 
+def printable(text: str | None) -> str:
+    """Untrusted TEXT for a terminal, `-` when unset. Line breaks, escape sequences and invisible
+    characters are shown escaped, so they cannot hide or fake what an approver reads."""
+    return "".join(c if c.isprintable() else ascii(c)[1:-1] for c in text or "-")
+
+
 def _time(t: Micros | None) -> str:
     return "-" if t is None else datetime.fromtimestamp(t / 1_000_000, UTC).isoformat()
 
@@ -104,7 +120,8 @@ def list_(
 
     rows = run_ledger(state, work)
     lines = [
-        f"{r.id}\t{r.state}\t{r.agent_name}\t{r.work_key}\t{r.plan_hash}\t{_time(r.expires_at)}"
+        f"{r.id}\t{r.state}\t{r.agent_name}\t{printable(r.work_key)}\t{r.plan_hash}"
+        f"\t{_time(r.expires_at)}"
         for r in rows
     ]
     data = [
@@ -116,7 +133,7 @@ def list_(
 
 
 @app.command()
-def show(ctx: typer.Context, approval_id: int) -> None:
+def show(ctx: typer.Context, approval_id: RowId) -> None:
     """Show the plan, its actions and the plan hash to approve."""
     state: CliState = ctx.obj
 
@@ -130,11 +147,11 @@ def show(ctx: typer.Context, approval_id: int) -> None:
         [
             f"approval: {row.id} ({row.state})",
             f"agent: {row.agent_name}",
-            f"work-key: {row.work_key}",
+            f"work-key: {printable(row.work_key)}",
             f"run: {row.run_id}",
             f"expires: {_time(row.expires_at)}",
-            f"decider: {row.decider or '-'}",
-            f"conclusion: {row.conclusion or '-'}",
+            f"decider: {printable(row.decider)}",
+            f"conclusion: {printable(row.conclusion)}",
             "actions:",
             json.dumps(content.get("actions", "[pruned]"), indent=2, default=str),
             f"plan-hash: {row.plan_hash}",
@@ -177,7 +194,7 @@ def _decide(
 @app.command()
 def approve(
     ctx: typer.Context,
-    approval_id: int,
+    approval_id: RowId,
     plan_hash: Annotated[str, typer.Option("--plan-hash", help="As printed by `show`.")],
     reason: Annotated[str | None, typer.Option("--reason")] = None,
 ) -> None:
@@ -188,7 +205,7 @@ def approve(
 @app.command()
 def reject(
     ctx: typer.Context,
-    approval_id: int,
+    approval_id: RowId,
     plan_hash: Annotated[str, typer.Option("--plan-hash", help="As printed by `show`.")],
     reason: Annotated[str | None, typer.Option("--reason")] = None,
 ) -> None:

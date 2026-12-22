@@ -42,12 +42,11 @@ from nuvaryn.ingestion.scheduler import Scheduler
 from nuvaryn.orchestration.housekeeping import catch_up, expire_approvals, prune
 from nuvaryn.orchestration.run_loop import RunLoop
 from nuvaryn.orchestration.worker import SingletonLease, Worker
-from nuvaryn.routing.domain.pricing import Price
 from nuvaryn.routing.embedder import MeteredEmbedder
 from nuvaryn.routing.guard_capability import RunSentinel
 from nuvaryn.routing.metering import MeteredModel, OfflineRefusal, RunMeter
 from nuvaryn.routing.ports import Embedder
-from nuvaryn.routing.prices import SnapshotPriceBook
+from nuvaryn.routing.prices import SnapshotPriceBook, price_of
 from nuvaryn.routing.roles import ResolvedRole, chain_model, resolve_chain
 from nuvaryn.routing.telemetry import exporter_from_settings
 from nuvaryn.runtime.clock import SystemClock
@@ -153,7 +152,7 @@ def role_models(settings: Settings, *, stand_in: bool = False) -> dict[str, Mode
     """
     prices = SnapshotPriceBook(settings.models.prices)
     fp = settings.budget.fallback_price
-    fallback = Price(fp.input_per_mtok, fp.output_per_mtok) if fp else None
+    fallback = price_of(fp) if fp else None
 
     def metered(route: ResolvedRole) -> Model:
         # offline: never reaches a provider and needs neither key nor extra
@@ -183,7 +182,7 @@ def role_embedder(settings: Settings, *, stand_in: bool = False) -> Callable[[Ru
     """
     prices = SnapshotPriceBook(settings.models.prices)
     fp = settings.budget.fallback_price
-    fallback = Price(fp.input_per_mtok, fp.output_per_mtok) if fp else None
+    fallback = price_of(fp) if fp else None
 
     def upstream(route: ResolvedRole) -> EmbeddingModel:
         if not settings.models.offline:

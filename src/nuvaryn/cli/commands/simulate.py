@@ -21,6 +21,7 @@ from nuvaryn.adapters.ledger.repo import SqlLedger
 from nuvaryn.adapters.ledger.sqlite import create_sqlite_engine
 from nuvaryn.agents.registry import RegistryError, load_registry
 from nuvaryn.api.app import create_app
+from nuvaryn.cli.commands.approvals import printable
 from nuvaryn.cli.errors import ExitCode, fail
 from nuvaryn.cli.main import CliState
 from nuvaryn.ingestion.dispatcher import work_item_rules
@@ -127,10 +128,12 @@ async def _simulate(settings: Settings, fixture: dict[str, Any], real_models: bo
 def _print(report: dict[str, Any]) -> None:
     event = report["event"]
     reason = f" ({event['outcome_reason']})" if event["outcome_reason"] else ""
-    typer.echo(f"event {event['id']} {event['event_type']}: {event['state']}{reason}")
+    typer.echo(f"event {event['id']} {printable(event['event_type'])}: {event['state']}{reason}")
     for run in report["runs"]:
         failure = f" ({run['failure_reason']})" if run["failure_reason"] else ""
-        typer.echo(f"run {run['id']} {run['agent']} {run['work_key']}: {run['state']}{failure}")
+        typer.echo(
+            f"run {run['id']} {run['agent']} {printable(run['work_key'])}: {run['state']}{failure}"
+        )
     for approval in report["approvals"]:
         typer.echo(f"approval {approval['id']} for run {approval['run_id']}: {approval['state']}")
 

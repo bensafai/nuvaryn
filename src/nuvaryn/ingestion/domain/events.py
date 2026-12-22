@@ -60,6 +60,10 @@ class VerifiedDelivery:
     received_at: Micros
 
 
+class UnstorablePayload(ValueError):
+    """The payload has no JSON form a database accepts (NaN, infinity, extreme nesting)."""
+
+
 class InvalidSignature(Exception):
     """Missing, malformed or non-matching signature. The endpoint answers 401, stores nothing."""
 

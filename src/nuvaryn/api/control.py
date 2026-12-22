@@ -10,7 +10,7 @@ from dataclasses import asdict
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from nuvaryn.adapters.ledger.repo import SqlEventInbox, SqlLedger
 from nuvaryn.agents.registry import RegistryError, load_registry
@@ -25,11 +25,11 @@ from nuvaryn.governance.ports import (
     ExecutionView,
 )
 from nuvaryn.governance.service import LedgerApprovalService
-from nuvaryn.ingestion.domain.events import IncomingEvent, Stored
+from nuvaryn.ingestion.domain.events import IncomingEvent, Stored, UnstorablePayload
 from nuvaryn.ingestion.domain.work_keys import manual_delivery_id
 from nuvaryn.orchestration.ports import ApprovalRow, Clock
 from nuvaryn.settings.models import Settings
-from nuvaryn.types import LedgerConflict, Micros
+from nuvaryn.types import LedgerConflict, Micros, bigint
 
 
 class _Body(BaseModel):
@@ -62,6 +62,7 @@ class Page(BaseModel):
 
 
 type Json = dict[str, Any]
+BigInt = Annotated[int, AfterValidator(bigint)]  # ids and times, 422 beyond 64 bits
 Limit = Annotated[int, Query(gt=0, le=500)]
 
 
@@ -92,8 +93,8 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
         agent: str | None = None,
         state: str | None = None,
         work_key: str | None = None,
-        since: Micros | None = None,
-        cursor: int | None = None,
+        since: Annotated[Micros, AfterValidator(bigint)] | None = None,
+        cursor: BigInt | None = None,
         limit: Limit = 50,
     ) -> Json:
         async with ledger.reader() as reader:
@@ -108,7 +109,7 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
         return _page(rows, limit)
 
     @router.get("/runs/{run_id}", responses=missing)
-    async def get_run(run_id: int, _: Annotated[str, Depends(read)]) -> Json:  # pyright: ignore[reportUnusedFunction]
+    async def get_run(run_id: BigInt, _: Annotated[str, Depends(read)]) -> Json:  # pyright: ignore[reportUnusedFunction]
         async with ledger.reader() as reader:
             detail = await reader.get_run_detail(run_id)
         return asdict(detail) | {
@@ -120,7 +121,7 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
         _: Annotated[str, Depends(read)],
         state: str | None = None,
         agent: str | None = None,
-        cursor: int | None = None,
+        cursor: BigInt | None = None,
         limit: Limit = 50,
     ) -> Json:
         async with ledger.reader() as reader:
@@ -131,7 +132,7 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
         return page | {"items": [approval_json(r) for r in rows]}
 
     @router.get("/approvals/{approval_id}", responses=missing)
-    async def get_approval(approval_id: int, _: Annotated[str, Depends(read)]) -> Json:  # pyright: ignore[reportUnusedFunction]
+    async def get_approval(approval_id: BigInt, _: Annotated[str, Depends(read)]) -> Json:  # pyright: ignore[reportUnusedFunction]
         async with ledger.reader() as reader:
             return approval_json(await reader.get_approval(approval_id))
 
@@ -141,7 +142,7 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
         responses=error_responses(404, 409, 500),
     )
     async def decide(  # pyright: ignore[reportUnusedFunction]
-        approval_id: int, body: Decision, name: Annotated[str, Depends(approve)]
+        approval_id: BigInt, body: Decision, name: Annotated[str, Depends(approve)]
     ) -> Json:
         classes: dict[str, dict[str, EffectClass]] = {}
         if body.decision == "approve":
@@ -168,7 +169,7 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
         responses=error_responses(404, 409),
     )
     async def resolve(  # pyright: ignore[reportUnusedFunction]
-        execution_id: int, body: Resolution, name: Annotated[str, Depends(approve)]
+        execution_id: BigInt, body: Resolution, name: Annotated[str, Depends(approve)]
     ) -> Json:
         try:
             view = await service({}).resolve_reconciliation(
@@ -198,11 +199,14 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
             target_agent=body.agent,
             trace_id=uuid.uuid4().hex,
         )
-        result = await inbox.store(event)
+        try:
+            result = await inbox.store(event)
+        except UnstorablePayload as exc:
+            raise ApiError(422, "validation_error", str(exc)) from exc
         return {"event_id": result.id, "duplicate": not isinstance(result, Stored)}
 
     @router.get("/events/{event_id}", responses=missing)
-    async def get_event(event_id: int, _: Annotated[str, Depends(read)]) -> Json:  # pyright: ignore[reportUnusedFunction]
+    async def get_event(event_id: BigInt, _: Annotated[str, Depends(read)]) -> Json:  # pyright: ignore[reportUnusedFunction]
         async with ledger.reader() as reader:
             event, agents = await reader.get_event(event_id)
         return asdict(event) | {"agents": [asdict(a) for a in agents]}

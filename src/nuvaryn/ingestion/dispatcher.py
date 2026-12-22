@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -109,15 +109,26 @@ class Dispatcher:
         self._actor = actor
 
     async def dispatch_pending(self, batch: int = 100) -> int:
-        """Dispatch received events in id order until none is left. Returns how many."""
-        done = 0
+        """Dispatch received events in id order until none is left. Returns how many.
+
+        An event that fails is logged and stays `received` for the next pass, so it does not hold
+        up the events behind it. A ledger that cannot be read at all raises."""
+        done = after = 0
         while True:
             self._hook_events: list[hooks.HookEvent] = []
-            async with self._ledger.transaction() as session:
-                events = await session.next_received_events(1)
+            events: Sequence[TriggerEventRow] = ()
+            try:
+                async with self._ledger.transaction() as session:
+                    events = await session.next_received_events(1, after)
+                    if not events:
+                        return done
+                    await self._dispatch(session, events[0])
+            except Exception:
                 if not events:
-                    return done
-                await self._dispatch(session, events[0])
+                    raise
+                after = events[0].id
+                log.exception("event %s not dispatched, next try on the next pass", after)
+                continue
             for hook in self._hook_events:
                 if isinstance(hook, hooks.RunDispatched):  # a hook failure logs run and trace ID
                     with bind_run(run_id=hook.run_id, trace_id=events[0].trace_id):
@@ -175,15 +186,15 @@ class Dispatcher:
         self, session: DispatchSession, event: TriggerEventRow, contract: AgentContract
     ) -> AgentOutcomeKind:
         payload = event.payload or {}
-        if event.source == "manual":
-            work_key = manual_work_key(contract.name, str(payload.get("key", "default")))
-        else:
-            fields = event_fields(event.source, event.source_instance, payload)
-            try:
+        try:
+            if event.source == "manual":
+                work_key = manual_work_key(contract.name, str(payload.get("key", "default")))
+            else:
+                fields = event_fields(event.source, event.source_instance, payload)
                 work_key = render_work_key(contract.work_key, fields)
-            except WorkKeyError:
-                skipped = AgentDecision("skipped_guard", False, "work_key_unresolvable")
-                return await self._skip(session, event, contract.work_key, contract.name, skipped)
+        except WorkKeyError:
+            skipped = AgentDecision("skipped_guard", False, "work_key_unresolvable")
+            return await self._skip(session, event, contract.work_key, contract.name, skipped)
         skipped = self._guard(contract.name, event)
         if skipped is not None:
             return await self._skip(session, event, work_key, contract.name, skipped)

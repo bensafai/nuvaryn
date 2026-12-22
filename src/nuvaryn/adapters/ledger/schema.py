@@ -14,16 +14,20 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    Dialect,
     ForeignKey,
     Index,
     Integer,
     MetaData,
     PrimaryKeyConstraint,
     Table,
-    Text,
+    TypeDecorator,
     UniqueConstraint,
     text,
 )
+from sqlalchemy import Text as SqlText
+
+from nuvaryn.types import storable_text
 
 metadata = MetaData(
     naming_convention={
@@ -34,6 +38,18 @@ metadata = MetaData(
         "ix": "ix_%(table_name)s_%(column_0_N_name)s",
     }
 )
+
+
+class Text(TypeDecorator[str]):
+    """TEXT that every database accepts. Model output, webhook fields and provider errors reach
+    these columns, and one refused character would fail the write of an outcome."""
+
+    impl = SqlText
+    cache_ok = True
+
+    def process_bind_param(self, value: str | None, dialect: Dialect) -> str | None:
+        return None if value is None else storable_text(value)
+
 
 # SQLite needs INTEGER PRIMARY KEY for rowid autoincrement.
 Id = BigInteger().with_variant(Integer(), "sqlite")

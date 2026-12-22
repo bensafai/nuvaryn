@@ -83,7 +83,15 @@ class CallActuals:
     error: str | None = None
 
 
-def replace_surrogates(text: str) -> str:
-    """TEXT with every unpaired surrogate as `?`. JSON input may hold one (an emoji cut in half),
-    but neither a database driver nor a model request can encode it."""
-    return text.encode("utf-8", "replace").decode()
+def bigint(value: int) -> int:
+    """VALUE, if a ledger column can hold it. A driver fails on a wider number."""
+    if not -(2**63) <= value < 2**63:
+        raise ValueError("not a 64-bit integer")
+    return value
+
+
+def storable_text(text: str) -> str:
+    """TEXT with every unpaired surrogate and NUL character as `?`. JSON input may hold both (an
+    emoji cut in half, `\\u0000`), but no driver or model request can encode the first, and
+    PostgreSQL refuses the second."""
+    return text.encode("utf-8", "replace").decode().replace("\x00", "?")

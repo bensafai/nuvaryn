@@ -23,3 +23,9 @@ def test_input_bound_counts_utf8_bytes_of_every_part() -> None:
 
 def test_empty_request_has_a_zero_bound() -> None:
     assert utf8_input_bound([], []) == 0
+
+
+def test_a_request_that_may_write_the_cache_is_bounded_at_the_write_rate() -> None:
+    price = Price(Decimal(4), Decimal(20), cache_write_per_mtok=Decimal(5))
+    assert worst_case_nanos(price, input_bound=100, output_ceiling=0, cache_writes=True) == 500_000
+    assert worst_case_nanos(price, input_bound=100, output_ceiling=0) == 400_000

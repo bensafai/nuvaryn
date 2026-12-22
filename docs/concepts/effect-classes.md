@@ -48,6 +48,9 @@ Every send is bracketed by two ledger writes:
 1. An `execution_attempts` row, written in a transaction that also re-checks the fencing token.
 2. An `execution_receipts` row with the result, written after the response.
 
+If the ledger is briefly unreachable, the receipt is retried for up to 45 seconds, so a confirmed
+effect is not sent again.
+
 An attempt without a receipt is, by definition, an ambiguous outcome. When a worker reclaims an
 execution and finds one, it applies the table above. That is how a crash between "sent" and
 "recorded" never turns into a silent duplicate for `idempotent` and `reconcilable` actions.

@@ -7,6 +7,7 @@ the source fields, so its key is `<agent>:manual/<key>`.
 
 from __future__ import annotations
 
+import hashlib
 import string
 from collections.abc import Iterable, Mapping
 from typing import cast
@@ -17,10 +18,13 @@ SOURCE_FIELDS: Mapping[str, frozenset[str]] = {
     "schedule": COMMON_FIELDS | {"schedule"},
 }
 SOURCE_INSTANCE_FIELDS = frozenset({"source_instance", "host"})
+# Characters. PostgreSQL refuses an index entry above 2704 bytes, and a character has up to four.
+MAX_KEY = 512
 
 
 class WorkKeyError(ValueError):
-    """The event lacks a field the format needs (`work_key_unresolvable`)."""
+    """The event yields no usable key: a field is missing or it is too long
+    (`work_key_unresolvable`)."""
 
 
 def placeholders(fmt: str) -> list[str]:
@@ -29,9 +33,16 @@ def placeholders(fmt: str) -> list[str]:
 
 def render_work_key(fmt: str, fields: Mapping[str, str]) -> str:
     try:
-        return fmt.format_map(fields)
+        key = fmt.format_map(fields)
     except (LookupError, AttributeError, ValueError) as exc:
         raise WorkKeyError(f"work key not renderable: {exc}") from exc
+    return _bounded(key)
+
+
+def _bounded(key: str) -> str:
+    if len(key) > MAX_KEY:
+        raise WorkKeyError(f"work key has {len(key)} characters, at most {MAX_KEY} are allowed")
+    return key
 
 
 def work_key_issues(fmt: str, sources: Iterable[str]) -> list[str]:
@@ -50,12 +61,15 @@ def work_key_issues(fmt: str, sources: Iterable[str]) -> list[str]:
 
 
 def manual_work_key(agent: str, key: str) -> str:
-    return f"{agent}:manual/{key}"
+    return _bounded(f"{agent}:manual/{key}")
 
 
 def manual_delivery_id(agent: str, idempotency_key: str) -> str:
     """The dedup key of a manual dispatch: one idempotency key counts once per agent."""
-    return f"{agent}:{idempotency_key}"
+    identity = f"{agent}:{idempotency_key}"
+    if len(identity) <= MAX_KEY:
+        return identity
+    return f"sha256:{hashlib.sha256(identity.encode('utf-8', 'replace')).hexdigest()}"
 
 
 def event_fields(

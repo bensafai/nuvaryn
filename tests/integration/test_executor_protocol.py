@@ -25,6 +25,7 @@ from nuvaryn.governance.ports import (
     ExecutionContext,
     RetryableFailure,
     SendResult,
+    Success,
 )
 from nuvaryn.governance.service import LedgerApprovalService
 from nuvaryn.orchestration.ports import Claimed, NewPlan, RunResult
@@ -34,7 +35,13 @@ from nuvaryn.testing.clock import ControllableClock
 from nuvaryn.types import FencedRef
 
 from .conftest import run_cli
-from .test_run_limits import T0, _contract, _Flaky, _queue  # pyright: ignore[reportPrivateUsage]
+from .test_run_limits import (
+    T0,
+    _contract,  # pyright: ignore[reportPrivateUsage]
+    _FailsOnce,  # pyright: ignore[reportPrivateUsage]
+    _Flaky,  # pyright: ignore[reportPrivateUsage]
+    _queue,  # pyright: ignore[reportPrivateUsage]
+)
 
 LEASE_S = 120  # worker.lease_s default
 TIMEOUT_S = 30  # executor.call_timeout_s default
@@ -519,3 +526,53 @@ async def test_a_heartbeat_outage_stops_the_step_only_past_the_lease(
 
     [row] = await _rows(ledger, s.executions)
     assert row["state"] == state
+
+
+@pytest.mark.parametrize("effect", ["idempotent", "reconcilable", "unsafe"])
+async def test_a_ledger_error_after_a_confirmed_send_does_not_repeat_the_effect(
+    ledger: SqlLedger, project: Path, effect: EffectClass
+) -> None:
+    clock = ControllableClock(T0)
+    note = MockExecutor("note", effect_class=effect)
+    await _approve(ledger, clock, [note])
+    flaky = _FailsOnce(ledger, "finish_attempt")
+
+    assert await _loop(cast(Any, flaky), clock, project, [note]).run_once() is not None
+
+    assert flaky.failed
+    [row] = await _rows(ledger, s.executions)
+    assert (row["state"], len(note.sends), note.reconciles) == ("succeeded", 1, [])
+
+
+async def test_a_shutdown_does_not_lose_the_receipt_of_a_confirmed_send(
+    ledger: SqlLedger, project: Path
+) -> None:
+    clock = ControllableClock(T0)
+    async with anyio.create_task_group() as tg:
+
+        class Stopped(MockExecutor):
+            async def send(self, params: Any, ctx: ExecutionContext) -> SendResult:
+                result = await super().send(params, ctx)
+                tg.cancel_scope.cancel()  # the grace period ends right after the answer
+                return result
+
+        note = Stopped("note", effect_class="unsafe")
+        await _approve(ledger, clock, [note])
+        await _loop(ledger, clock, project, [note]).run_once()
+
+    [row] = await _rows(ledger, s.executions)
+    assert row["state"] == "succeeded"
+
+
+async def test_a_numeric_external_reference_is_recorded_as_text(
+    ledger: SqlLedger, project: Path
+) -> None:
+    clock = ControllableClock(T0)
+    note = MockExecutor("note")
+    note.send_results = [Success(external_ref=cast(Any, 4711))]
+    await _approve(ledger, clock, [note])
+
+    await _loop(ledger, clock, project, [note]).run_once()
+
+    [row] = await _rows(ledger, s.executions)
+    assert (row["state"], row["external_ref"]) == ("succeeded", "4711")

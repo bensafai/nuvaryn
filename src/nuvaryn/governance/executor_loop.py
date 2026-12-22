@@ -35,6 +35,7 @@ from nuvaryn.governance.ports import (
     Undetermined,
 )
 from nuvaryn.orchestration.ports import Clock
+from nuvaryn.runtime.outcome import write_outcome
 from nuvaryn.settings import Settings
 from nuvaryn.types import FencedRef, StaleFencingToken
 
@@ -46,7 +47,8 @@ type Executors = Mapping[str, Mapping[str, ExecutorAdapter[Any]]]  # agent -> ac
 def _receipt(result: SendResult | ReconcileResult) -> Receipt:
     match result:
         case Success(external_ref=ref):
-            return Receipt("success", external_ref=ref)
+            # project code may return the numeric id of the created object
+            return Receipt("success", external_ref=None if ref is None else str(ref))
         case RetryableFailure(error=error, retry_after_s=retry_after_s):
             return Receipt("retryable_failure", error=error, retry_after_s=retry_after_s)
         case PermanentFailure(error=error):
@@ -250,8 +252,12 @@ class ExecutorLoop:
         if state == "pending":
             delay = backoff_s(attempt_no, base=cfg.backoff_base_s, cap=cfg.backoff_cap_s)
             retry_at = now + int(max(delay, receipt.retry_after_s or 0) * 1_000_000)
-        async with self._ledger.transaction() as session:  # Txn B: receipt and transition
-            await session.finish_attempt(job.ref, attempt_id, receipt, state, retry_at, now)
+
+        async def write() -> None:  # Txn B: receipt and transition
+            async with self._ledger.transaction() as session:
+                await session.finish_attempt(job.ref, attempt_id, receipt, state, retry_at, now)
+
+        await write_outcome(write)
         if state != "pending":
             await hooks.fire(
                 hooks.ActionExecuted(job.ref.id, job.action_type, state, receipt.external_ref)

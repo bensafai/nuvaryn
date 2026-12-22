@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 
@@ -47,6 +48,10 @@ def evaluate_guard(
         return None
     try:
         passed = guard(event)
+        if inspect.iscoroutine(passed):  # never awaited here, and a coroutine is always true
+            passed.close()
+            raise TypeError("the guard is async")
+        passed = bool(passed)
     except Exception:  # a broken guard skips this agent only, never the whole event
         return AgentDecision("skipped_guard", joins_run=False, reason="guard_error")
     if not passed:

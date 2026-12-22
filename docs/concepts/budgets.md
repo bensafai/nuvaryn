@@ -21,7 +21,9 @@ it did.
 2. **Meter.** Every model request goes through a metering layer. Before sending, it computes the
    request's worst-case cost from the input size and the output ceiling, and writes an open call
    record. If the open and closed call records together would exceed the run's reservation, the
-   request is refused and the run ends `failed_limit`.
+   request is refused and the run ends `failed_limit`. If the provider answers without token usage,
+   as some OpenAI-compatible servers do, the real cost is unknown and the request counts at its
+   worst case.
 3. **Settle.** When the run ends, the reservation is released and the actual cost is booked. A run
    that crashed is settled by the next worker at actual cost plus the worst case of any request
    still open.
@@ -47,6 +49,13 @@ input_per_mtok = "0.25"
 output_per_mtok = "2.00"
 ```
 
+Some providers charge more for input that they write to their prompt cache: Anthropic 1.25 or 2 times
+the input price when your agent turns caching on, OpenAI 1.25 times since GPT-5.6 without being
+asked. When a request may write the cache, its worst case is computed at the write rate, and written
+tokens are booked at that rate. Leave room for it in `worst_case_usd`. The snapshot knows the rates.
+For an override, set `cache_write_per_mtok` as well, otherwise written tokens cost
+`input_per_mtok`.
+
 A model missing from both uses `budget.fallback_price`. Without a fallback price, the request is
 refused. All amounts are stored as integer nanodollars, so rounding never drifts.
 
@@ -56,5 +65,5 @@ Computed cost is an estimate of the provider's invoice, not the invoice itself. 
 ## Safe defaults
 
 `budget.breaker_enabled` is one of the safe defaults. Setting it to `false` logs a warning at every
-start. In Phase 1 it has no further effect: the reservation and metering checks above always apply
-and cannot be switched off.
+start and switches off the daily cap: runs still reserve and book their cost, but no run waits for
+budget any more. The checks inside a run stay on, so no run spends more than its `worst_case_usd`.

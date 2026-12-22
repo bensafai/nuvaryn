@@ -7,6 +7,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 First release candidate of Phase 1, the proactive runtime foundation. The package version
 stays `0.1.0.dev0` until the release is cut.
 
+Verified on 2026-12-22: the CI matrix (Linux, macOS and Windows with Python 3.12 to 3.15) is green,
+with the coverage thresholds, import-boundary tests, license check and PostgreSQL 17 suite.
+
 ### Added
 
 - Project skeleton, toolchain and CI gates: ruff, pyright strict, branch coverage per layer

@@ -51,7 +51,7 @@ from nuvaryn.routing.ports import (
     UnpricedModel,
 )
 from nuvaryn.settings import Settings
-from nuvaryn.types import BudgetExceeded, FencedRef, StaleFencingToken
+from nuvaryn.types import BudgetExceeded, FencedRef, StaleFencingToken, storable_text
 
 _log = logging.getLogger(__name__)
 
@@ -166,13 +166,20 @@ class AgentRunner:
                 if result.failure_reason == UNHANDLED_ERROR:
                     _log.warning("run attempt failed", exc_info=True)
                 return AttemptOutcome(result, _transcript(messages))
-        content: dict[str, Any] = plan.model_dump(mode="json")
+        try:
+            content: dict[str, Any] = plan.model_dump(mode="json")
+            content["conclusion"] = storable_text(plan.conclusion)  # shown only, not hashed
+            digest = plan_hash(contract.version, content["actions"])
+        except ValueError:  # NaN, infinity or half a surrogate pair: nobody could approve its hash
+            _log.warning("plan has no canonical JSON form", exc_info=True)
+            result = RunResult("failed", claimed.attempt_no, OUTPUT_VALIDATION)
+            return AttemptOutcome(result, _transcript(run.all_messages()))
         result = RunResult(
             state="proposed" if plan.actions else "completed_noop",
             attempt_no=claimed.attempt_no,
             plan=NewPlan(
                 schema_version=contract.version,
-                plan_hash=plan_hash(contract.version, content["actions"]),
+                plan_hash=digest,
                 action_count=len(plan.actions),
                 conclusion=plan.conclusion,
                 content=content,
