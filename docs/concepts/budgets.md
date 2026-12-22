@@ -28,6 +28,11 @@ it did.
    that crashed is settled by the next worker at actual cost plus the worst case of any request
    still open.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/budget-protocol-dark.svg">
+  <img src="../assets/diagrams/budget-protocol-light.svg" alt="How the budget cap is enforced: Reserve before the run, meter before each request, settle at the end.">
+</picture>
+
 At no moment does `spent + reserved` exceed the cap. The concurrency tests check this with ten
 worker processes on PostgreSQL and ten concurrent runs in one process on SQLite.
 

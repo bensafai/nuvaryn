@@ -13,6 +13,11 @@ attempt would be. That is its **effect class**.
 
 The default is `unsafe`. You have to opt in to automatic retries by declaring a safer class.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/crash-safe-send-dark.svg">
+  <img src="../assets/diagrams/crash-safe-send-light.svg" alt="A crash between sending and knowing: Did the request arrive? The effect class of the action says what is safe to do next.">
+</picture>
+
 ## The executor interface
 
 An executor is any class with these methods. Nuvaryn calls them only for approved actions:

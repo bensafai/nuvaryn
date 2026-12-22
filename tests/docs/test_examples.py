@@ -7,11 +7,13 @@
 - `bash` blocks: every `nvrn` command line parses against the real CLI (commands, arguments,
   options), without running. Other lines are left to the quickstart scenarios.
 - `text` blocks are output, placeholders or pseudo code and are not run.
-- The generated references match the code, and the hello world has at most 40 lines.
+- The generated references and diagrams match the code, every diagram shown exists, and
+  the hello world has at most 40 lines.
 """
 
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import os
 import re
@@ -30,6 +32,7 @@ from nuvaryn.cli.main import app
 CODE = Path(__file__).resolve().parents[2]
 README = CODE / "README.md"
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```", re.MULTILINE | re.DOTALL)
+LOCAL_IMAGE = re.compile(r'(?:src|srcset)="(?!https?:)([^"]+)"')
 NVRN = re.compile(r"^(?:uv run |uvx --from (?:\./)?nuvaryn )?nvrn (.+)$")
 
 
@@ -129,6 +132,26 @@ def test_hello_world_has_at_most_40_lines() -> None:
 
     assert hello, "no hello-world example found"
     assert all(len(code.splitlines()) - 1 <= 40 for code in hello)  # minus the path line
+
+
+def test_generated_diagrams_are_current(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "path", [str(CODE / "scripts"), *sys.path])
+    expected = importlib.import_module("gen_diagrams").svgs()
+    folder = CODE / "docs/assets/diagrams"
+    committed = {p.name: p.read_text(encoding="utf-8") for p in folder.glob("*.svg")}
+
+    assert committed == expected, "run: uv run python scripts/gen_diagrams.py"
+
+
+def test_pages_show_every_diagram_and_no_missing_image() -> None:
+    shown: set[Path] = set()
+    for page in _sources():
+        for target in LOCAL_IMAGE.findall(page.read_text(encoding="utf-8")):
+            image = (page.parent / target).resolve()
+            assert image.is_file(), f"{page.relative_to(CODE)} shows missing {target}"
+            shown.add(image)
+
+    assert set((CODE / "docs/assets/diagrams").glob("*.svg")) <= shown
 
 
 def test_generated_references_are_current() -> None:

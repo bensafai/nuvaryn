@@ -1,7 +1,8 @@
 # Design and architecture
 
 How Nuvaryn is built and why: the stories it was built for, its core ideas, the state
-machines of runs, approvals and executions, and the package layout.
+machines of runs, approvals and executions, and the package layout. For a visual tour, see
+[Nuvaryn in diagrams](diagrams.md).
 
 ## User stories
 
@@ -104,81 +105,24 @@ workers on PostgreSQL. When the run ends, the reservation settles at the actual 
 
 ### Run lifecycle
 
-```mermaid
-stateDiagram-v2
-    [*] --> queued: event dispatched
-    queued --> running: claimed, budget reserved
-    queued --> budget_blocked: no budget left today
-    budget_blocked --> running: next budget day
-    queued --> failed_limit: worst case above the daily cap
-    budget_blocked --> failed_limit: cap lowered below the worst case
-    running --> proposed: plan with actions
-    running --> completed_noop: empty plan
-    running --> failed: error or attempts exhausted
-    running --> failed_limit: usage limit or metering refused
-    running --> queued: lease lost, retried
-    proposed --> [*]
-    completed_noop --> [*]
-    failed --> [*]
-    failed_limit --> [*]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/run-states-dark.svg">
+  <img src="assets/diagrams/run-states-light.svg" alt="Run lifecycle: A run is one piece of thinking. It ends with a plan, without one, or with a reason.">
+</picture>
 
 ### Approval and execution lifecycle
 
-```mermaid
-stateDiagram-v2
-    state Approval {
-        [*] --> pending
-        pending --> approved: approve with plan hash
-        pending --> rejected: reject
-        pending --> expired: timeout or superseded
-    }
-    state Execution {
-        [*] --> ex_pending
-        ex_pending --> in_progress: claimed with lease
-        in_progress --> succeeded: success receipt
-        in_progress --> ex_pending: retryable, backoff
-        in_progress --> failed: permanent failure
-        in_progress --> reconciliation_required: unsafe and ambiguous
-        ex_pending --> skipped_precondition: precondition false
-    }
-    approved --> ex_pending: one execution per action
-```
-
-`ex_pending` is the execution state `pending`, renamed in the diagram so it does not clash with
-the approval state of the same name.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/approval-execution-dark.svg">
+  <img src="assets/diagrams/approval-execution-light.svg" alt="Approval and execution lifecycle: Approving a plan creates its executions in the same transaction.">
+</picture>
 
 ### The path of one event
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant GH as GitHub
-    participant API as Webhook API
-    participant L as Ledger
-    participant D as Dispatcher
-    participant W as Worker
-    participant M as Model (metered)
-    participant R as Reviewer
-    participant X as Executor
-
-    GH->>API: POST /webhooks/github/github.com (signed)
-    API->>API: verify HMAC signature
-    API->>L: insert trigger_event (unique per delivery)
-    API-->>GH: 202 Accepted
-    D->>L: read new events
-    D->>D: self-authored? bound? guard?
-    D->>L: upsert work_item, create or coalesce run
-    W->>L: claim run (lease + fencing token), reserve worst case
-    W->>M: request with output ceiling
-    Note over W,M: call record written before the request
-    M-->>W: plan (typed actions)
-    W->>L: save plan, create approval (pending)
-    R->>L: approve(plan_hash) via CLI or control API
-    X->>L: claim execution, write attempt
-    X->>GH: add label / post comment (write token)
-    X->>L: write receipt, execution succeeded
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/one-event-dark.svg">
+  <img src="assets/diagrams/one-event-light.svg" alt="The path of one event: A GitHub issue from webhook to comment, including the echo that is dropped.">
+</picture>
 
 ## Solution architecture
 
@@ -186,43 +130,10 @@ Nuvaryn is one Python package organised as a small set of bounded contexts. Each
 pure `domain/` package (only stdlib and pydantic, fully unit tested) and talks to the others
 through ports. Adapters implement the ports for SQL, GitHub and the mocks.
 
-```mermaid
-flowchart LR
-    subgraph Entry["Entry points"]
-        CLI["cli<br/>nvrn commands"]
-        API["api<br/>webhooks + control API"]
-        RT["runtime<br/>dev / serve / worker / scheduler"]
-    end
-
-    subgraph Contexts["Bounded contexts"]
-        ING["ingestion<br/>verify, normalise, guard,<br/>dispatch, schedule"]
-        ORC["orchestration<br/>runs, work items, budget,<br/>retention, worker loop"]
-        AG["agents<br/>contract, registry,<br/>runner, untrusted input"]
-        RO["routing<br/>roles, fallback, metering,<br/>prices, ceilings"]
-        GOV["governance<br/>approvals, plan hash,<br/>executor loop, effect classes"]
-    end
-
-    subgraph Adapters
-        LED["adapters/ledger<br/>SQLAlchemy, Alembic"]
-        GHA["adapters/github<br/>read client, executors"]
-        MOCK["adapters/mock<br/>mock executor"]
-    end
-
-    PAI["pydantic-ai Agent<br/>(used as is)"]
-    DB[("Ledger<br/>SQLite or PostgreSQL")]
-
-    CLI --> ORC & GOV & AG
-    API --> ING & GOV
-    RT --> ING & ORC & GOV
-    ING --> ORC
-    ORC --> AG
-    AG --> RO
-    AG --> PAI
-    RO --> PAI
-    GOV --> GHA & MOCK
-    ORC & GOV & ING --> LED
-    LED --> DB
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/modules-dark.svg">
+  <img src="assets/diagrams/modules-light.svg" alt="Inside the package: Package view: five contexts with pure rules, connected only through ports.">
+</picture>
 
 | Package | Responsibility |
 |---|---|

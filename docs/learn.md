@@ -21,10 +21,12 @@ The last line runs the whole suite, offline.
 ## Suggested route
 
 1. Run the [Quickstart](quickstart.md) and walk one plan through approval by hand.
-2. Read the concept pages in the order of the [index](index.md#concepts).
-3. Work through the table below, top to bottom. For each row, read the concept page, then the
+2. Look at the [lifecycle](diagrams/lifecycle.md) and
+   [reliability](diagrams/reliability.md) diagrams to see how the parts fit together.
+3. Read the concept pages in the order of the [index](index.md#concepts).
+4. Work through the table below, top to bottom. For each row, read the concept page, then the
    code, then run the test.
-4. Pick an exercise from [Break it on purpose](#break-it-on-purpose).
+5. Pick an exercise from [Break it on purpose](#break-it-on-purpose).
 
 ## Patterns, code and proof
 

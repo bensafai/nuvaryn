@@ -6,18 +6,10 @@ switch off: the contract's `approval` field accepts only `"required"`. An empty 
 
 ## The life of an approval
 
-```text
-            run ends with a plan
-                    |
-                    v
-                 pending ----------------------> expired (superseded by a newer plan,
-                 /     \                                  or past expires_at)
-                v       v
-           approved   rejected
-               |
-               v
-   one execution per action, in order
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/approval-execution-dark.svg">
+  <img src="../assets/diagrams/approval-execution-light.svg" alt="Approval and execution lifecycle: Approving a plan creates its executions in the same transaction.">
+</picture>
 
 The run-end transaction writes the plan, its approval and the run's final state together. If a newer
 plan for the same work item arrives while an older one is still pending, the older approval expires

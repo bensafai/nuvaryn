@@ -33,27 +33,10 @@ databases.
 
 ### Deployment shapes
 
-```mermaid
-flowchart TB
-    subgraph Small["Single VPS (SQLite)"]
-        direction TB
-        P1["reverse proxy<br/>TLS"] --> S1["nvrn serve"]
-        S1 --- F1[("ledger.db")]
-        W1["nvrn worker"] --- F1
-        C1["nvrn scheduler"] --- F1
-    end
-
-    subgraph Large["Scaled (PostgreSQL)"]
-        direction TB
-        LB["load balancer<br/>TLS"] --> A1["nvrn serve"] & A2["nvrn serve"]
-        A1 & A2 --> PG[("PostgreSQL")]
-        WA["nvrn worker"] & WB["nvrn worker"] & WC["nvrn worker"] --> PG
-        SC["nvrn scheduler"] --> PG
-    end
-
-    Ext["GitHub, schedules,<br/>your systems"] --> P1 & LB
-    W1 & WA & WB & WC --> LLM["Model providers"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/deployment-dark.svg">
+  <img src="assets/diagrams/deployment-light.svg" alt="Two ways to run it: Start with one server and a file. Move to PostgreSQL when one worker is not enough.">
+</picture>
 
 ### Configuration
 

@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1070" viewBox="0 0 1200 1070" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Inside the package</title>
+<desc id="d">Package view: five contexts with pure rules, connected only through ports.</desc>
+<defs><marker id="arrow-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#8093b0"/></marker></defs>
+<rect width="1200" height="1070" rx="20" fill="#0b1220"/>
+<rect x="48" y="122" width="1104" height="122" rx="18" fill="#121928" stroke="#94a3b8" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="48" y="278" width="1104" height="250" rx="18" fill="#121928" stroke="#94a3b8" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="48" y="562" width="1104" height="122" rx="18" fill="#121928" stroke="#94a3b8" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 6"/>
+<path class="e" d="M600 244L600 278" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M600 562L600 528" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<rect class="n" x="330" y="142" width="250" height="82" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="600" y="142" width="250" height="82" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="870" y="142" width="250" height="82" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="68" y="326" width="200" height="90" rx="14" fill="#102336" stroke="#38bdf8" stroke-width="1.75"/>
+<rect class="n" x="68" y="424" width="200" height="38" rx="14" fill="#102336" stroke="#38bdf8" stroke-width="1.75"/>
+<rect class="n" x="68" y="470" width="200" height="38" rx="14" fill="#102336" stroke="#38bdf8" stroke-width="1.75"/>
+<rect class="n" x="282" y="326" width="200" height="90" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="282" y="424" width="200" height="38" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="282" y="470" width="200" height="38" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="496" y="326" width="200" height="90" rx="14" fill="#1b1e36" stroke="#a78bfa" stroke-width="1.75"/>
+<rect class="n" x="496" y="424" width="200" height="38" rx="14" fill="#1b1e36" stroke="#a78bfa" stroke-width="1.75"/>
+<rect class="n" x="496" y="470" width="200" height="38" rx="14" fill="#1b1e36" stroke="#a78bfa" stroke-width="1.75"/>
+<rect class="n" x="710" y="326" width="200" height="90" rx="14" fill="#1b1e36" stroke="#a78bfa" stroke-width="1.75"/>
+<rect class="n" x="710" y="424" width="200" height="38" rx="14" fill="#1b1e36" stroke="#a78bfa" stroke-width="1.75"/>
+<rect class="n" x="710" y="470" width="200" height="38" rx="14" fill="#1b1e36" stroke="#a78bfa" stroke-width="1.75"/>
+<rect class="n" x="924" y="326" width="200" height="90" rx="14" fill="#232320" stroke="#fbbf24" stroke-width="1.75"/>
+<rect class="n" x="924" y="424" width="200" height="38" rx="14" fill="#232320" stroke="#fbbf24" stroke-width="1.75"/>
+<rect class="n" x="924" y="470" width="200" height="38" rx="14" fill="#232320" stroke="#fbbf24" stroke-width="1.75"/>
+<rect class="n" x="330" y="582" width="250" height="82" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="600" y="582" width="250" height="82" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="870" y="582" width="250" height="82" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect x="229" y="838" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="359" y="838" width="122" height="34" rx="6" fill="#20725c" stroke="#34d399" stroke-width="1.5"/>
+<rect x="489" y="838" width="122" height="34" rx="6" fill="#20725c" stroke="#34d399" stroke-width="1.5"/>
+<rect x="619" y="838" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="749" y="838" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="229" y="878" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="359" y="878" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="489" y="878" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="619" y="878" width="122" height="34" rx="6" fill="#20725c" stroke="#34d399" stroke-width="1.5"/>
+<rect x="749" y="878" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="229" y="918" width="122" height="34" rx="6" fill="#20725c" stroke="#34d399" stroke-width="1.5"/>
+<rect x="359" y="918" width="122" height="34" rx="6" fill="#20725c" stroke="#34d399" stroke-width="1.5"/>
+<rect x="489" y="918" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="619" y="918" width="122" height="34" rx="6" fill="#20725c" stroke="#34d399" stroke-width="1.5"/>
+<rect x="749" y="918" width="122" height="34" rx="6" fill="#20725c" stroke="#34d399" stroke-width="1.5"/>
+<rect x="229" y="958" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="359" y="958" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="489" y="958" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="619" y="958" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="749" y="958" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="229" y="998" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="359" y="998" width="122" height="34" rx="6" fill="#20725c" stroke="#34d399" stroke-width="1.5"/>
+<rect x="489" y="998" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="619" y="998" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<rect x="749" y="998" width="122" height="34" rx="6" fill="#101828" stroke="#33435f" stroke-width="1.5"/>
+<text x="48" y="58" font-size="28" font-weight="700" fill="#f1f5f9" text-anchor="start">Inside the package</text>
+<text x="48" y="88" font-size="17" font-weight="400" fill="#a9b7cb" text-anchor="start">Package view: five contexts with pure rules, connected only through ports.</text>
+<text x="68" y="152" font-size="16" font-weight="600" fill="#94a3b8" text-anchor="start">Entry points</text>
+<text x="455" y="175.72" font-size="18" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">api</text>
+<text x="455" y="201.8" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">webhooks, control API</text>
+<text x="725" y="175.72" font-size="18" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">cli</text>
+<text x="725" y="201.8" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">nvrn commands</text>
+<text x="995" y="175.72" font-size="18" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">runtime</text>
+<text x="995" y="201.8" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">wires ports to adapters</text>
+<rect x="610" y="251.75" width="38.4" height="19.8" rx="5" fill="#0b1220"/>
+<text x="616" y="266" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="start">call</text>
+<text x="68" y="308" font-size="16" font-weight="600" fill="#94a3b8" text-anchor="start">Bounded contexts: the rules live here</text>
+<text x="168" y="353.74" font-size="17" font-weight="650" fill="#38bdf8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">ingestion</text>
+<text x="168" y="378.44" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">webhook, scheduler,</text>
+<text x="168" y="399.14" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">dispatcher</text>
+<text x="168" y="447.8" font-size="15" font-weight="650" fill="#38bdf8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">ports.py</text>
+<text x="168" y="493.8" font-size="15" font-weight="650" fill="#38bdf8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">domain/, no I/O</text>
+<text x="382" y="353.74" font-size="17" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">orchestration</text>
+<text x="382" y="378.44" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">worker, run loop,</text>
+<text x="382" y="399.14" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">housekeeping</text>
+<text x="382" y="447.8" font-size="15" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">ports.py</text>
+<text x="382" y="493.8" font-size="15" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">domain/, no I/O</text>
+<text x="596" y="353.74" font-size="17" font-weight="650" fill="#a78bfa" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">agents</text>
+<text x="596" y="378.44" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">contract, registry,</text>
+<text x="596" y="399.14" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">runner</text>
+<text x="596" y="447.8" font-size="15" font-weight="650" fill="#a78bfa" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">ports.py</text>
+<text x="596" y="493.8" font-size="15" font-weight="650" fill="#a78bfa" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">domain/, no I/O</text>
+<text x="810" y="353.74" font-size="17" font-weight="650" fill="#a78bfa" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">routing</text>
+<text x="810" y="378.44" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">roles, metering,</text>
+<text x="810" y="399.14" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">prices</text>
+<text x="810" y="447.8" font-size="15" font-weight="650" fill="#a78bfa" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">ports.py</text>
+<text x="810" y="493.8" font-size="15" font-weight="650" fill="#a78bfa" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">domain/, no I/O</text>
+<text x="1024" y="353.74" font-size="17" font-weight="650" fill="#fbbf24" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">governance</text>
+<text x="1024" y="378.44" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">approval service,</text>
+<text x="1024" y="399.14" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="middle">executor loop</text>
+<text x="1024" y="447.8" font-size="15" font-weight="650" fill="#fbbf24" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">ports.py</text>
+<text x="1024" y="493.8" font-size="15" font-weight="650" fill="#fbbf24" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">domain/, no I/O</text>
+<rect x="610" y="535.75" width="151.425" height="19.8" rx="5" fill="#0b1220"/>
+<text x="616" y="550" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="start">implement the ports</text>
+<text x="68" y="592" font-size="16" font-weight="600" fill="#94a3b8" text-anchor="start">Adapters</text>
+<text x="455" y="615.4" font-size="17" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">adapters/ledger</text>
+<text x="455" y="641.48" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">SQLAlchemy, Alembic</text>
+<text x="725" y="615.4" font-size="17" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">adapters/github</text>
+<text x="725" y="641.48" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">read client, executors</text>
+<text x="995" y="615.4" font-size="17" font-weight="650" fill="#94a3b8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">adapters/mock</text>
+<text x="995" y="641.48" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">executor for tests</text>
+<text x="48" y="722" font-size="16" font-weight="400" fill="#a9b7cb" text-anchor="start">Used from everywhere: settings, types and hooks. The agents and routing contexts call pydantic-ai through its public API.</text>
+<text x="48" y="784" font-size="19" font-weight="700" fill="#f1f5f9" text-anchor="start">Which context imports the ports of which</text>
+<text x="290" y="824" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">ingestion</text>
+<text x="420" y="824" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">orchestration</text>
+<text x="550" y="824" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">agents</text>
+<text x="680" y="824" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">routing</text>
+<text x="810" y="824" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">governance</text>
+<text x="212" y="861" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">ingestion</text>
+<text x="290" y="861" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">itself</text>
+<path d="M4 12.500 9.500 18 20 6.500" transform="translate(409 844) scale(0.916667)" fill="none" stroke="#f1f5f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4 12.500 9.500 18 20 6.500" transform="translate(539 844) scale(0.916667)" fill="none" stroke="#f1f5f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="212" y="901" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">orchestration</text>
+<text x="420" y="901" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">itself</text>
+<path d="M4 12.500 9.500 18 20 6.500" transform="translate(669 884) scale(0.916667)" fill="none" stroke="#f1f5f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="212" y="941" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">agents</text>
+<path d="M4 12.500 9.500 18 20 6.500" transform="translate(279 924) scale(0.916667)" fill="none" stroke="#f1f5f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4 12.500 9.500 18 20 6.500" transform="translate(409 924) scale(0.916667)" fill="none" stroke="#f1f5f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="550" y="941" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">itself</text>
+<path d="M4 12.500 9.500 18 20 6.500" transform="translate(669 924) scale(0.916667)" fill="none" stroke="#f1f5f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4 12.500 9.500 18 20 6.500" transform="translate(799 924) scale(0.916667)" fill="none" stroke="#f1f5f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="212" y="981" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">routing</text>
+<text x="680" y="981" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">itself</text>
+<text x="212" y="1021" font-size="15" font-weight="400" fill="#f1f5f9" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">governance</text>
+<path d="M4 12.500 9.500 18 20 6.500" transform="translate(409 1004) scale(0.916667)" fill="none" stroke="#f1f5f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="810" y="1021" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">itself</text>
+<text x="916" y="860" font-size="17" font-weight="400" fill="#a9b7cb" text-anchor="start">Row imports column.</text>
+<text x="916" y="888" font-size="17" font-weight="400" fill="#a9b7cb" text-anchor="start">Contexts meet only</text>
+<text x="916" y="916" font-size="17" font-weight="400" fill="#a9b7cb" text-anchor="start">in ports.py. A test</text>
+<text x="916" y="944" font-size="17" font-weight="400" fill="#a9b7cb" text-anchor="start">fails on any other</text>
+<text x="916" y="972" font-size="17" font-weight="400" fill="#a9b7cb" text-anchor="start">import path.</text>
+</svg>

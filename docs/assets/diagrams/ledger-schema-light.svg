@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1070" viewBox="0 0 1200 1070" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">The ledger schema</title>
+<desc id="d">All 17 tables with their key columns and relations.</desc>
+<defs><marker id="one-line" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M2 0V10" stroke="#64748b" stroke-width="1.6"/></marker><marker id="opt-line" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><circle cx="3" cy="5" r="2.4" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/><path d="M8 1V9" stroke="#64748b" stroke-width="1.6"/></marker><marker id="many-line" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 5 10 0M0 5 10 10M0 5H10" stroke="#64748b" stroke-width="1.3"/></marker></defs>
+<rect width="1200" height="1070" rx="20" fill="#ffffff"/>
+<path class="e" d="M334 164L294 164" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M580 164L620 164" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#opt-line)"/>
+<path class="e" d="M560 232L560 280Q560 292 572 292L638 292Q650 292 650 304L650 326" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#opt-line)"/>
+<path class="e" d="M334 352L183 352Q171 352 171 340L171 254" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M580 352L620 352" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M743 326L743 254" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M906 370L866 370" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#opt-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M1029 528L1029 456" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#opt-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M906 580L898 580Q890 580 890 568L890 192Q890 180 878 180L866 180" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M1029 730L1029 658" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M1152 770L1163 770Q1174 770 1174 758L1174 382Q1174 370 1163 370L1152 370" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M1029 932L1029 882" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M866 966L906 966" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#opt-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M760 528L760 478" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M620 580L580 580" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M743 730L743 658" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M580 770L620 770" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#opt-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M420 730L420 636" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M620 812L613 812Q606 812 606 800L606 458Q606 446 613 446L620 446" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M580 806L587 806Q594 806 594 794L594 432Q594 420 606 420L620 420" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M294 568L301 568Q308 568 308 556L308 508Q308 496 320 496L632 496Q644 496 644 487L644 478" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M294 770L308 770Q320 770 320 758L320 520Q320 508 332 508L652 508Q664 508 664 496L664 478" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M48 454L98 454" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#many-line)" marker-end="url(#one-line)"/>
+<path class="e" d="M190 454L236 454" fill="none" stroke="#64748b" stroke-width="2" marker-start="url(#opt-line)" marker-end="url(#one-line)"/>
+<rect x="48" y="124" width="246" height="130" rx="10" fill="#ebf3f7" stroke="#0369a1" stroke-width="1.5"/>
+<rect x="48" y="124" width="246" height="30" rx="10" fill="#b8d5e5" stroke="#0369a1" stroke-width="1.5"/>
+<rect x="334" y="124" width="246" height="108" rx="10" fill="#ebf3f7" stroke="#0369a1" stroke-width="1.5"/>
+<rect x="334" y="124" width="246" height="30" rx="10" fill="#b8d5e5" stroke="#0369a1" stroke-width="1.5"/>
+<rect x="620" y="124" width="246" height="130" rx="10" fill="#ebf3f7" stroke="#0369a1" stroke-width="1.5"/>
+<rect x="620" y="124" width="246" height="30" rx="10" fill="#b8d5e5" stroke="#0369a1" stroke-width="1.5"/>
+<rect x="906" y="124" width="246" height="108" rx="10" fill="#f0f1f3" stroke="#475569" stroke-width="1.5"/>
+<rect x="906" y="124" width="246" height="30" rx="10" fill="#cbcfd5" stroke="#475569" stroke-width="1.5"/>
+<rect x="334" y="326" width="246" height="64" rx="10" fill="#f0f1f3" stroke="#475569" stroke-width="1.5"/>
+<rect x="334" y="326" width="246" height="30" rx="10" fill="#cbcfd5" stroke="#475569" stroke-width="1.5"/>
+<rect x="620" y="326" width="246" height="152" rx="10" fill="#f3eefc" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="620" y="326" width="246" height="30" rx="10" fill="#d6c3f4" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="906" y="326" width="246" height="130" rx="10" fill="#f7f0eb" stroke="#9a4508" stroke-width="1.5"/>
+<rect x="906" y="326" width="246" height="30" rx="10" fill="#e3cbba" stroke="#9a4508" stroke-width="1.5"/>
+<rect x="48" y="528" width="246" height="108" rx="10" fill="#f0f1f3" stroke="#475569" stroke-width="1.5"/>
+<rect x="48" y="528" width="246" height="30" rx="10" fill="#cbcfd5" stroke="#475569" stroke-width="1.5"/>
+<rect x="334" y="528" width="246" height="108" rx="10" fill="#f3eefc" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="334" y="528" width="246" height="30" rx="10" fill="#d6c3f4" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="620" y="528" width="246" height="130" rx="10" fill="#f3eefc" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="620" y="528" width="246" height="30" rx="10" fill="#d6c3f4" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="906" y="528" width="246" height="130" rx="10" fill="#f7f0eb" stroke="#9a4508" stroke-width="1.5"/>
+<rect x="906" y="528" width="246" height="30" rx="10" fill="#e3cbba" stroke="#9a4508" stroke-width="1.5"/>
+<rect x="48" y="730" width="246" height="86" rx="10" fill="#f0f1f3" stroke="#475569" stroke-width="1.5"/>
+<rect x="48" y="730" width="246" height="30" rx="10" fill="#cbcfd5" stroke="#475569" stroke-width="1.5"/>
+<rect x="334" y="730" width="246" height="108" rx="10" fill="#f3eefc" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="334" y="730" width="246" height="30" rx="10" fill="#d6c3f4" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="620" y="730" width="246" height="130" rx="10" fill="#f3eefc" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="620" y="730" width="246" height="30" rx="10" fill="#d6c3f4" stroke="#6d28d9" stroke-width="1.5"/>
+<rect x="906" y="730" width="246" height="152" rx="10" fill="#ebf4f2" stroke="#047857" stroke-width="1.5"/>
+<rect x="906" y="730" width="246" height="30" rx="10" fill="#b9d9d0" stroke="#047857" stroke-width="1.5"/>
+<rect x="620" y="932" width="246" height="86" rx="10" fill="#ebf4f2" stroke="#047857" stroke-width="1.5"/>
+<rect x="620" y="932" width="246" height="30" rx="10" fill="#b9d9d0" stroke="#047857" stroke-width="1.5"/>
+<rect x="906" y="932" width="246" height="108" rx="10" fill="#ebf4f2" stroke="#047857" stroke-width="1.5"/>
+<rect x="906" y="932" width="246" height="30" rx="10" fill="#b9d9d0" stroke="#047857" stroke-width="1.5"/>
+<text x="48" y="58" font-size="28" font-weight="700" fill="#0f172a" text-anchor="start">The ledger schema</text>
+<text x="48" y="88" font-size="17" font-weight="400" fill="#475569" text-anchor="start">All 17 tables with their key columns and relations.</text>
+<text x="60" y="144" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">trigger_events</text>
+<text x="60" y="174" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">source, delivery_id  U</text>
+<text x="60" y="196" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">event_type, actor</text>
+<text x="60" y="218" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">payload</text>
+<text x="60" y="240" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">state, outcome_reason</text>
+<text x="346" y="144" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">trigger_event_agents</text>
+<text x="346" y="174" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">event_id, agent_name  PK</text>
+<text x="346" y="196" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">work_item_id, run_id</text>
+<text x="346" y="218" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">outcome, reason</text>
+<text x="632" y="144" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">work_items</text>
+<text x="632" y="174" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">agent_name, work_key  U</text>
+<text x="632" y="196" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">pending_version</text>
+<text x="632" y="218" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">processed_version</text>
+<text x="632" y="240" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">runs_day, runs_today</text>
+<text x="918" y="144" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">process_leases</text>
+<text x="918" y="174" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">name  PK</text>
+<text x="918" y="196" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">owner, fencing_token</text>
+<text x="918" y="218" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">expires_at</text>
+<text x="346" y="346" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_inputs</text>
+<text x="346" y="376" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_id, event_id  PK</text>
+<text x="632" y="346" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">runs</text>
+<text x="632" y="376" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">work_item_id</text>
+<text x="632" y="398" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">state, failure_reason</text>
+<text x="632" y="420" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">worst_case_nanos</text>
+<text x="632" y="442" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">fencing_token, lease_*</text>
+<text x="632" y="464" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">contract_hash, trace_id</text>
+<text x="918" y="346" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">plans</text>
+<text x="918" y="376" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_id  U</text>
+<text x="918" y="398" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">plan_hash</text>
+<text x="918" y="420" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">content</text>
+<text x="918" y="442" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">action_count</text>
+<text x="60" y="548" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_state_history</text>
+<text x="60" y="578" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_id</text>
+<text x="60" y="600" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">from_state, to_state</text>
+<text x="60" y="622" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">actor, at</text>
+<text x="346" y="548" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">budget_days</text>
+<text x="346" y="578" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">day  PK</text>
+<text x="346" y="600" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">spent_nanos</text>
+<text x="346" y="622" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">reserved_nanos</text>
+<text x="632" y="548" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">budget_reservations</text>
+<text x="632" y="578" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_id, attempt_no  U</text>
+<text x="632" y="600" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">day</text>
+<text x="632" y="622" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">reserved_nanos</text>
+<text x="632" y="644" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">state</text>
+<text x="918" y="548" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">approvals</text>
+<text x="918" y="578" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">plan_id  U</text>
+<text x="918" y="600" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">work_item_id</text>
+<text x="918" y="622" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">state, expires_at</text>
+<text x="918" y="644" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">decider</text>
+<text x="60" y="750" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_transcripts</text>
+<text x="60" y="780" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_id, attempt_no  PK</text>
+<text x="60" y="802" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">messages</text>
+<text x="346" y="750" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">spend_entries</text>
+<text x="346" y="780" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">call_record_id  U</text>
+<text x="346" y="802" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_id, day</text>
+<text x="346" y="824" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">basis, usd_nanos</text>
+<text x="632" y="750" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">call_records</text>
+<text x="632" y="780" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">run_id, attempt_no</text>
+<text x="632" y="802" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">reservation_id</text>
+<text x="632" y="824" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">state, worst_case_nanos</text>
+<text x="632" y="846" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">actual_nanos</text>
+<text x="918" y="750" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">executions</text>
+<text x="918" y="780" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">approval_id, plan_id</text>
+<text x="918" y="802" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">action_index</text>
+<text x="918" y="824" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">idempotency_key  U</text>
+<text x="918" y="846" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">effect_class, state</text>
+<text x="918" y="868" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">fencing_token, lease_*</text>
+<text x="632" y="952" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">execution_receipts</text>
+<text x="632" y="982" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">attempt_id  U</text>
+<text x="632" y="1004" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">status, external_ref</text>
+<text x="918" y="952" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">execution_attempts</text>
+<text x="918" y="982" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">execution_id,</text>
+<text x="918" y="1004" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">attempt_no  U</text>
+<text x="918" y="1026" font-size="15" font-weight="400" fill="#475569" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">kind: send, reconcile</text>
+<text x="48" y="404" font-size="15" font-weight="400" fill="#475569" text-anchor="start">PK  primary key</text>
+<text x="48" y="428" font-size="15" font-weight="400" fill="#475569" text-anchor="start">U   unique</text>
+<text x="106" y="459" font-size="15" font-weight="400" fill="#475569" text-anchor="start">many to 1</text>
+<text x="244" y="459" font-size="15" font-weight="400" fill="#475569" text-anchor="start">0..1 to 1</text>
+<text x="48" y="930" font-size="17" font-weight="700" fill="#0f172a" text-anchor="start">The constraints that carry the guarantees</text>
+<text x="48" y="960" font-size="15" font-weight="400" fill="#475569" text-anchor="start">source + delivery_id: an event is stored once</text>
+<text x="48" y="985" font-size="15" font-weight="400" fill="#475569" text-anchor="start">one active run per work item: a partial unique index</text>
+<text x="48" y="1010" font-size="15" font-weight="400" fill="#475569" text-anchor="start">plan_id + action_index: one execution per action</text>
+<text x="48" y="1035" font-size="15" font-weight="400" fill="#475569" text-anchor="start">call_record_id: a request is booked once</text>
+</svg>

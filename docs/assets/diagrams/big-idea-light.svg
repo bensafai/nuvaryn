@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">The AI proposes. A person decides.</title>
+<desc id="d">The AI prepares the work on its own. Nothing outside changes until someone says yes.</desc>
+<defs><marker id="arrow-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#64748b"/></marker><marker id="arrow-agent" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#6d28d9"/></marker><marker id="arrow-human" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#9a4508"/></marker><marker id="arrow-executor" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#047857"/></marker><marker id="arrow-danger" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#be123c"/></marker></defs><style>.p{opacity:0}@media (prefers-reduced-motion:no-preference){.p{animation:f 5.4s linear infinite both}}@keyframes f{0%{stroke-dashoffset:0;opacity:0}2.04%,18.33%{opacity:.95}20.37%,100%{stroke-dashoffset:-100;opacity:0}}</style>
+<rect width="1200" height="620" rx="20" fill="#ffffff"/>
+<path class="e" d="M248 225L274 225" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M148 320L148 480" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-line)"/>
+<path class="e" d="M474 225L500 225" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M374 320L374 480" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-line)"/>
+<path class="e" d="M700 225L726 225" fill="none" stroke="#9a4508" stroke-width="2" marker-end="url(#arrow-human)"/>
+<path class="e" d="M600 320L600 480" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-line)"/>
+<path class="e" d="M926 225L952 225" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M1052 320L1052 480" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-line)"/>
+<path class="e" d="M826 320L826 370" fill="none" stroke="#be123c" stroke-width="2" marker-end="url(#arrow-danger)"/>
+<path class="e" d="M826 430L826 480" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-line)"/>
+<path class="p" style="animation-delay:0.0s" d="M248 225L274 225" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:1.1s" d="M474 225L500 225" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:2.2s" d="M700 225L726 225" pathLength="100" fill="none" stroke="#9a4508" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:3.3s" d="M926 225L952 225" pathLength="100" fill="none" stroke="#047857" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<rect class="n" x="48" y="130" width="200" height="190" rx="14" fill="#e6f0f6" stroke="#0369a1" stroke-width="1.75"/>
+<rect class="n" x="274" y="130" width="200" height="190" rx="14" fill="#f0eafb" stroke="#6d28d9" stroke-width="1.75"/>
+<rect class="n" x="500" y="130" width="200" height="190" rx="14" fill="#f0eafb" stroke="#6d28d9" stroke-width="1.75"/>
+<rect class="n" x="726" y="130" width="200" height="190" rx="14" fill="#f5ece6" stroke="#9a4508" stroke-width="1.75"/>
+<rect class="n" x="952" y="130" width="200" height="190" rx="14" fill="#e6f2ee" stroke="#047857" stroke-width="1.75"/>
+<rect class="n" x="726" y="370" width="200" height="60" rx="14" fill="#f8e7ec" stroke="#be123c" stroke-width="1.75"/>
+<rect class="n" x="48" y="480" width="1104" height="96" rx="14" fill="#edeef0" stroke="#475569" stroke-width="1.75"/>
+<text x="48" y="58" font-size="28" font-weight="700" fill="#0f172a" text-anchor="start">The AI proposes. A person decides.</text>
+<text x="48" y="88" font-size="17" font-weight="400" fill="#475569" text-anchor="start">The AI prepares the work on its own. Nothing outside changes until someone says yes.</text>
+<path d="M13 3 5 14h6l-1 7 9-11h-6z" transform="translate(132 168.92) scale(1.33333)" fill="none" stroke="#0369a1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="148" y="227.68" font-size="18" font-weight="650" fill="#0369a1" text-anchor="middle">Something happens</text>
+<text x="148" y="253.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">A new issue, a set</text>
+<text x="148" y="275.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">time, or a request</text>
+<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" transform="translate(358 168.92) scale(1.33333)" fill="none" stroke="#6d28d9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="374" y="227.68" font-size="18" font-weight="650" fill="#6d28d9" text-anchor="middle">The AI looks into it</text>
+<text x="374" y="253.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">It reads what it needs.</text>
+<text x="374" y="275.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">It changes nothing.</text>
+<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" transform="translate(584 168.92) scale(1.33333)" fill="none" stroke="#6d28d9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="600" y="227.68" font-size="18" font-weight="650" fill="#6d28d9" text-anchor="middle">It writes a plan</text>
+<text x="600" y="253.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">A list of exactly what</text>
+<text x="600" y="275.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">it would like to do</text>
+<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" transform="translate(810 168.92) scale(1.33333)" fill="none" stroke="#9a4508" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="826" y="227.68" font-size="18" font-weight="650" fill="#9a4508" text-anchor="middle">A person decides</text>
+<text x="826" y="253.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">Yes or no to</text>
+<text x="826" y="275.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">exactly this plan</text>
+<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" transform="translate(1036 168.92) scale(1.33333)" fill="none" stroke="#047857" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1052" y="227.68" font-size="18" font-weight="650" fill="#047857" text-anchor="middle">Code carries it out</text>
+<text x="1052" y="253.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">Step by step, with</text>
+<text x="1052" y="275.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">a receipt for each</text>
+<text x="826" y="405.44" font-size="17" font-weight="650" fill="#be123c" text-anchor="middle">Nothing happens</text>
+<rect x="836" y="335.75" width="129.3" height="19.8" rx="5" fill="#ffffff"/>
+<text x="842" y="350" font-size="15" font-weight="400" fill="#be123c" text-anchor="start">no, or no answer</text>
+<text x="600" y="521.36" font-size="20" font-weight="650" fill="#475569" text-anchor="middle">The ledger: a logbook that is always up to date</text>
+<text x="600" y="547.44" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">Every step is written down. After a crash, the next worker reads it and carries on.</text>
+</svg>

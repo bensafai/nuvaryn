@@ -7,7 +7,8 @@ labels and post the comment.
 
 It is small on purpose, but it exercises everything that matters: signed webhooks, work items,
 read-only tools, output validation, approval, an `idempotent` and a `reconcilable` executor, and
-the self-trigger guard.
+the self-trigger guard. [The path of one event](../diagrams/lifecycle.md#the-path-of-one-event) shows
+the whole flow in one diagram.
 
 ## Create it
 

@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">The path of one event</title>
+<desc id="d">A GitHub issue from webhook to comment, including the echo that is dropped.</desc>
+<defs><marker id="arrow-trigger" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#0369a1"/></marker><marker id="arrow-agent" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#6d28d9"/></marker><marker id="arrow-human" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#9a4508"/></marker><marker id="arrow-executor" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#047857"/></marker><marker id="arrow-ledger" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#475569"/></marker></defs><style>.p{opacity:0}@media (prefers-reduced-motion:no-preference){.p{animation:f 26.3s linear infinite both}}@keyframes f{0%{stroke-dashoffset:0;opacity:0}0.42%,3.76%{opacity:.95}4.18%,100%{stroke-dashoffset:-100;opacity:0}}</style>
+<rect width="1200" height="1500" rx="20" fill="#ffffff"/>
+<rect x="36" y="196" width="1128" height="196" rx="12" fill="#f2f8fa"/>
+<rect x="36" y="400" width="1128" height="154" rx="12" fill="#f6f6f8"/>
+<rect x="36" y="562" width="1128" height="374" rx="12" fill="#f8f4fd"/>
+<rect x="48" y="624" width="1062" height="248" rx="10" fill="none" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="36" y="944" width="1128" height="70" rx="12" fill="#faf6f3"/>
+<rect x="36" y="1022" width="1128" height="290" rx="12" fill="#f2f8f7"/>
+<rect x="48" y="1052" width="1062" height="248" rx="10" fill="none" stroke="#047857" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="36" y="1320" width="1128" height="154" rx="12" fill="#f2f8fa"/>
+<path d="M108 170L108 1474" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6"/>
+<path d="M249 170L249 1474" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6"/>
+<path d="M390 170L390 1474" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6"/>
+<path d="M531 170L531 1474" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6"/>
+<path d="M672 170L672 1474" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6"/>
+<path d="M813 170L813 1474" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6"/>
+<path d="M954 170L954 1474" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6"/>
+<path d="M1095 170L1095 1474" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 6"/>
+<path class="e" d="M108 236L249 236" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M249 266L263 266Q275 266 275 275L275 275Q275 284 263 284L249 284" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M249 320L531 320" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M249 362L108 362" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M390 440L531 440" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-ledger)"/>
+<path class="e" d="M390 470L404 470Q416 470 416 479L416 479Q416 488 404 488L390 488" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-ledger)"/>
+<path class="e" d="M390 524L531 524" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-ledger)"/>
+<path class="e" d="M672 602L531 602" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M672 676L531 676" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M672 718L813 718" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M813 760L672 760" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M672 802L531 802" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M672 844L108 844" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M672 902L531 902" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M954 984L531 984" fill="none" stroke="#9a4508" stroke-width="2" marker-end="url(#arrow-human)"/>
+<path class="e" d="M1095 1094L531 1094" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M1095 1136L108 1136" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M1095 1178L531 1178" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M1095 1220L108 1220" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M1095 1262L531 1262" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M108 1360L249 1360" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M249 1402L531 1402" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M390 1444L531 1444" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="p" style="animation-delay:0.0s" d="M108 236L249 236" pathLength="100" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:1.1s" d="M249 266L263 266Q275 266 275 275L275 275Q275 284 263 284L249 284" pathLength="100" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:2.2s" d="M249 320L531 320" pathLength="100" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:3.3s" d="M249 362L108 362" pathLength="100" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:4.4s" d="M390 440L531 440" pathLength="100" fill="none" stroke="#475569" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:5.5s" d="M390 470L404 470Q416 470 416 479L416 479Q416 488 404 488L390 488" pathLength="100" fill="none" stroke="#475569" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:6.6s" d="M390 524L531 524" pathLength="100" fill="none" stroke="#475569" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:7.7s" d="M672 602L531 602" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:8.8s" d="M672 676L531 676" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:9.9s" d="M672 718L813 718" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:11.0s" d="M813 760L672 760" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:12.1s" d="M672 802L531 802" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:13.2s" d="M672 844L108 844" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:14.3s" d="M672 902L531 902" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:15.4s" d="M954 984L531 984" pathLength="100" fill="none" stroke="#9a4508" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:16.5s" d="M1095 1094L531 1094" pathLength="100" fill="none" stroke="#047857" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:17.6s" d="M1095 1136L108 1136" pathLength="100" fill="none" stroke="#047857" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:18.7s" d="M1095 1178L531 1178" pathLength="100" fill="none" stroke="#047857" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:19.8s" d="M1095 1220L108 1220" pathLength="100" fill="none" stroke="#047857" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:20.9s" d="M1095 1262L531 1262" pathLength="100" fill="none" stroke="#047857" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:22.0s" d="M108 1360L249 1360" pathLength="100" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:23.1s" d="M249 1402L531 1402" pathLength="100" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:24.2s" d="M390 1444L531 1444" pathLength="100" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<rect class="n" x="48" y="122" width="120" height="48" rx="14" fill="#e6f0f6" stroke="#0369a1" stroke-width="1.75"/>
+<rect class="n" x="189" y="122" width="120" height="48" rx="14" fill="#e6f0f6" stroke="#0369a1" stroke-width="1.75"/>
+<rect class="n" x="330" y="122" width="120" height="48" rx="14" fill="#edeef0" stroke="#475569" stroke-width="1.75"/>
+<rect class="n" x="471" y="122" width="120" height="48" rx="14" fill="#edeef0" stroke="#475569" stroke-width="1.75"/>
+<rect class="n" x="612" y="122" width="120" height="48" rx="14" fill="#f0eafb" stroke="#6d28d9" stroke-width="1.75"/>
+<rect class="n" x="753" y="122" width="120" height="48" rx="14" fill="#f0eafb" stroke="#6d28d9" stroke-width="1.75"/>
+<rect class="n" x="894" y="122" width="120" height="48" rx="14" fill="#f5ece6" stroke="#9a4508" stroke-width="1.75"/>
+<rect class="n" x="1035" y="122" width="120" height="48" rx="14" fill="#e6f2ee" stroke="#047857" stroke-width="1.75"/>
+<text x="48" y="58" font-size="28" font-weight="700" fill="#0f172a" text-anchor="start">The path of one event</text>
+<text x="48" y="88" font-size="17" font-weight="400" fill="#475569" text-anchor="start">A GitHub issue from webhook to comment, including the echo that is dropped.</text>
+<text x="1154" y="220" font-size="16" font-weight="700" fill="#0369a1" text-anchor="end">Receive</text>
+<rect x="114.825" y="214.75" width="127.35" height="19.8" rx="5" fill="#f2f8fa"/>
+<text x="178.5" y="229" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">signed webhook</text>
+<rect x="279" y="265.75" width="193.35" height="19.8" rx="5" fill="#f2f8fa"/>
+<text x="285" y="280" font-size="15" font-weight="400" fill="#0f172a" text-anchor="start">check the HMAC signature</text>
+<rect x="312.375" y="298.75" width="155.25" height="19.8" rx="5" fill="#f2f8fa"/>
+<text x="390" y="313" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">store the event once</text>
+<rect x="125.4" y="340.75" width="106.2" height="19.8" rx="5" fill="#f2f8fa"/>
+<text x="178.5" y="355" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">202 Accepted</text>
+<text x="1154" y="424" font-size="16" font-weight="700" fill="#475569" text-anchor="end">Dispatch</text>
+<rect x="417.75" y="418.75" width="85.5" height="19.8" rx="5" fill="#f6f6f8"/>
+<text x="460.5" y="433" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">read event</text>
+<rect x="420" y="469.75" width="183.9" height="19.8" rx="5" fill="#f6f6f8"/>
+<text x="426" y="484" font-size="15" font-weight="400" fill="#0f172a" text-anchor="start">own bot? bound? guard?</text>
+<rect x="413.512" y="502.75" width="93.975" height="19.8" rx="5" fill="#f6f6f8"/>
+<text x="460.5" y="517" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">queue a run</text>
+<text x="1154" y="586" font-size="16" font-weight="700" fill="#6d28d9" text-anchor="end">Think</text>
+<rect x="56" y="631.75" width="274.5" height="19.8" rx="5" fill="#f8f4fd"/>
+<text x="62" y="646" font-size="15" font-weight="400" fill="#6d28d9" text-anchor="start">repeats until the model returns a plan</text>
+<rect x="527.888" y="580.75" width="147.225" height="19.8" rx="5" fill="#f8f4fd"/>
+<text x="601.5" y="595" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">claim, reserve cost</text>
+<rect x="538.95" y="654.75" width="125.1" height="19.8" rx="5" fill="#f8f4fd"/>
+<text x="601.5" y="669" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">open call record</text>
+<rect x="710.587" y="696.75" width="63.825" height="19.8" rx="5" fill="#f8f4fd"/>
+<text x="742.5" y="711" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">request</text>
+<rect x="681.337" y="738.75" width="122.325" height="19.8" rx="5" fill="#f8f4fd"/>
+<text x="742.5" y="753" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">tool call or plan</text>
+<rect x="547.913" y="780.75" width="107.175" height="19.8" rx="5" fill="#f8f4fd"/>
+<text x="601.5" y="795" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">book the cost</text>
+<rect x="215.738" y="822.75" width="348.525" height="19.8" rx="5" fill="#f8f4fd"/>
+<text x="390" y="837" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">run the tool: read issues and labels (read token)</text>
+<rect x="536.587" y="880.75" width="129.825" height="19.8" rx="5" fill="#f8f4fd"/>
+<text x="601.5" y="895" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">save plan, settle</text>
+<text x="1154" y="968" font-size="16" font-weight="700" fill="#9a4508" text-anchor="end">Decide</text>
+<rect x="570.862" y="962.75" width="343.275" height="19.8" rx="5" fill="#faf6f3"/>
+<text x="742.5" y="977" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">approve with the plan hash (CLI or control API)</text>
+<text x="1154" y="1046" font-size="16" font-weight="700" fill="#047857" text-anchor="end">Act</text>
+<rect x="56" y="1059.75" width="217.5" height="19.8" rx="5" fill="#f2f8f7"/>
+<text x="62" y="1074" font-size="15" font-weight="400" fill="#047857" text-anchor="start">once per action, in plan order</text>
+<rect x="737.513" y="1072.75" width="150.975" height="19.8" rx="5" fill="#f2f8f7"/>
+<text x="813" y="1087" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">claim the execution</text>
+<rect x="488.513" y="1114.75" width="225.975" height="19.8" rx="5" fill="#f2f8f7"/>
+<text x="601.5" y="1129" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">check: is the issue still open?</text>
+<rect x="747.638" y="1156.75" width="130.725" height="19.8" rx="5" fill="#f2f8f7"/>
+<text x="813" y="1171" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">write the attempt</text>
+<rect x="429.413" y="1198.75" width="344.175" height="19.8" rx="5" fill="#f2f8f7"/>
+<text x="601.5" y="1213" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">add the label or post the comment (write token)</text>
+<rect x="749.737" y="1240.75" width="126.525" height="19.8" rx="5" fill="#f2f8f7"/>
+<text x="813" y="1255" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">write the receipt</text>
+<text x="1154" y="1344" font-size="16" font-weight="700" fill="#0369a1" text-anchor="end">Echo</text>
+<rect x="140.738" y="1338.75" width="75.525" height="19.8" rx="5" fill="#f2f8fa"/>
+<text x="178.5" y="1353" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">webhook</text>
+<rect x="331.688" y="1380.75" width="116.625" height="19.8" rx="5" fill="#f2f8fa"/>
+<text x="390" y="1395" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">store the event</text>
+<rect x="406.688" y="1422.75" width="107.625" height="19.8" rx="5" fill="#f2f8fa"/>
+<text x="460.5" y="1437" font-size="15" font-weight="400" fill="#0f172a" text-anchor="middle">own bot: drop</text>
+<text x="108" y="151.12" font-size="16" font-weight="650" fill="#0369a1" text-anchor="middle">GitHub</text>
+<text x="249" y="151.12" font-size="16" font-weight="650" fill="#0369a1" text-anchor="middle">API</text>
+<text x="390" y="151.12" font-size="16" font-weight="650" fill="#475569" text-anchor="middle">Dispatcher</text>
+<text x="531" y="151.12" font-size="16" font-weight="650" fill="#475569" text-anchor="middle">Ledger</text>
+<text x="672" y="151.12" font-size="16" font-weight="650" fill="#6d28d9" text-anchor="middle">Run slot</text>
+<text x="813" y="151.12" font-size="16" font-weight="650" fill="#6d28d9" text-anchor="middle">Model</text>
+<text x="954" y="151.12" font-size="16" font-weight="650" fill="#9a4508" text-anchor="middle">Reviewer</text>
+<text x="1095" y="151.12" font-size="16" font-weight="650" fill="#047857" text-anchor="middle">Executor</text>
+</svg>

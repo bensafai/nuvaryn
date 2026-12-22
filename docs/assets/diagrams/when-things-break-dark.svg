@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="670" viewBox="0 0 1200 670" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">When something goes wrong</title>
+<desc id="d">Five typical failures of unattended AI, and what Nuvaryn does about each.</desc>
+<defs><marker id="arrow-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#8093b0"/></marker></defs>
+<rect width="1200" height="670" rx="20" fill="#0b1220"/>
+<path class="e" d="M388 198L430 198" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M770 198L812 198" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M388 296L430 296" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M770 296L812 296" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M388 394L430 394" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M770 394L812 394" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M388 492L430 492" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M770 492L812 492" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M388 590L430 590" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M770 590L812 590" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<rect class="n" x="48" y="158" width="340" height="80" rx="14" fill="#231c2a" stroke="#fb7185" stroke-width="1.75"/>
+<rect class="n" x="430" y="158" width="340" height="80" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="812" y="158" width="340" height="80" rx="14" fill="#0f252c" stroke="#34d399" stroke-width="1.75"/>
+<rect class="n" x="48" y="256" width="340" height="80" rx="14" fill="#231c2a" stroke="#fb7185" stroke-width="1.75"/>
+<rect class="n" x="430" y="256" width="340" height="80" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="812" y="256" width="340" height="80" rx="14" fill="#0f252c" stroke="#34d399" stroke-width="1.75"/>
+<rect class="n" x="48" y="354" width="340" height="80" rx="14" fill="#231c2a" stroke="#fb7185" stroke-width="1.75"/>
+<rect class="n" x="430" y="354" width="340" height="80" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="812" y="354" width="340" height="80" rx="14" fill="#0f252c" stroke="#34d399" stroke-width="1.75"/>
+<rect class="n" x="48" y="452" width="340" height="80" rx="14" fill="#231c2a" stroke="#fb7185" stroke-width="1.75"/>
+<rect class="n" x="430" y="452" width="340" height="80" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="812" y="452" width="340" height="80" rx="14" fill="#0f252c" stroke="#34d399" stroke-width="1.75"/>
+<rect class="n" x="48" y="550" width="340" height="80" rx="14" fill="#231c2a" stroke="#fb7185" stroke-width="1.75"/>
+<rect class="n" x="430" y="550" width="340" height="80" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="812" y="550" width="340" height="80" rx="14" fill="#0f252c" stroke="#34d399" stroke-width="1.75"/>
+<text x="48" y="58" font-size="28" font-weight="700" fill="#f1f5f9" text-anchor="start">When something goes wrong</text>
+<text x="48" y="88" font-size="17" font-weight="400" fill="#a9b7cb" text-anchor="start">Five typical failures of unattended AI, and what Nuvaryn does about each.</text>
+<text x="52" y="140" font-size="17" font-weight="600" fill="#a9b7cb" text-anchor="start">What can go wrong</text>
+<text x="434" y="140" font-size="17" font-weight="600" fill="#a9b7cb" text-anchor="start">What protects you</text>
+<text x="816" y="140" font-size="17" font-weight="600" fill="#a9b7cb" text-anchor="start">What happens</text>
+<text x="218" y="203.76" font-size="18" font-weight="650" fill="#fb7185" text-anchor="middle"></text>
+<path d="M12 3 2 20h20zM12 9v5M12 17v.5" transform="translate(68 182) scale(1.33333)" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="118" y="204" font-size="18" font-weight="650" fill="#f1f5f9" text-anchor="start">It crashes halfway</text>
+<text x="600" y="203.76" font-size="18" font-weight="650" fill="#94a3b8" text-anchor="middle"></text>
+<text x="982" y="203.76" font-size="18" font-weight="650" fill="#34d399" text-anchor="middle"></text>
+<text x="450" y="192" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">Every step was written</text>
+<text x="450" y="216" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">down before it started</text>
+<text x="832" y="192" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">The next worker carries on.</text>
+<text x="832" y="216" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">No work is lost.</text>
+<text x="218" y="301.76" font-size="18" font-weight="650" fill="#fb7185" text-anchor="middle"></text>
+<path d="M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5" transform="translate(68 280) scale(1.33333)" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="118" y="302" font-size="18" font-weight="650" fill="#f1f5f9" text-anchor="start">It might act twice</text>
+<text x="600" y="301.76" font-size="18" font-weight="650" fill="#94a3b8" text-anchor="middle"></text>
+<text x="982" y="301.76" font-size="18" font-weight="650" fill="#34d399" text-anchor="middle"></text>
+<text x="450" y="290" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">A note before sending,</text>
+<text x="450" y="314" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">a receipt after</text>
+<text x="832" y="290" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">No receipt? It repeats only if</text>
+<text x="832" y="314" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">harmless, looks first, or asks.</text>
+<text x="218" y="399.76" font-size="18" font-weight="650" fill="#fb7185" text-anchor="middle"></text>
+<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 9c-1-1.5-5.500-1.500-5.500.7 0 2.300 5.500 1.300 5.500 3.800 0 2.300-4.500 2.300-6 .5M12 6.500v11" transform="translate(68 378) scale(1.33333)" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="118" y="400" font-size="18" font-weight="650" fill="#f1f5f9" text-anchor="start">It could spend too much</text>
+<text x="600" y="399.76" font-size="18" font-weight="650" fill="#94a3b8" text-anchor="middle"></text>
+<text x="982" y="399.76" font-size="18" font-weight="650" fill="#34d399" text-anchor="middle"></text>
+<text x="450" y="388" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">Money is set aside</text>
+<text x="450" y="412" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">before each run starts</text>
+<text x="832" y="388" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">Over the daily limit,</text>
+<text x="832" y="412" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">new runs wait.</text>
+<text x="218" y="497.76" font-size="18" font-weight="650" fill="#fb7185" text-anchor="middle"></text>
+<path d="M3 6c6-2 12-2 18 0 0 8-3 13-9 14C6 19 3 14 3 6zM7 10c1-1 2-1 3 0M14 10c1-1 2-1 3 0M9 15c2 1.500 4 1.500 6 0" transform="translate(68 476) scale(1.33333)" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="118" y="498" font-size="18" font-weight="650" fill="#f1f5f9" text-anchor="start">Someone tries to trick it</text>
+<text x="600" y="497.76" font-size="18" font-weight="650" fill="#94a3b8" text-anchor="middle"></text>
+<text x="982" y="497.76" font-size="18" font-weight="650" fill="#34d399" text-anchor="middle"></text>
+<text x="450" y="486" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">Text from strangers is marked,</text>
+<text x="450" y="510" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">the AI has no write access.</text>
+<text x="832" y="486" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">At worst it proposes a bad</text>
+<text x="832" y="510" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">plan. A person can say no.</text>
+<text x="218" y="595.76" font-size="18" font-weight="650" fill="#fb7185" text-anchor="middle"></text>
+<path d="M4 9v6h4l5 4V5L8 9zM16 9c1.500 2 1.500 4 0 6M19 6c3 4 3 8 0 12" transform="translate(68 574) scale(1.33333)" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="118" y="596" font-size="18" font-weight="650" fill="#f1f5f9" text-anchor="start">It reacts to itself</text>
+<text x="600" y="595.76" font-size="18" font-weight="650" fill="#94a3b8" text-anchor="middle"></text>
+<text x="982" y="595.76" font-size="18" font-weight="650" fill="#34d399" text-anchor="middle"></text>
+<text x="450" y="584" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">It recognises its own</text>
+<text x="450" y="608" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">comments and changes</text>
+<text x="832" y="584" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">They are ignored.</text>
+<text x="832" y="608" font-size="17" font-weight="400" fill="#f1f5f9" text-anchor="start">No endless loop.</text>
+</svg>

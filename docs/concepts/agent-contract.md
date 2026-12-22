@@ -20,6 +20,13 @@ AgentContract
   reads                 integrations whose read clients the deps factory receives
 ```
 
+This is how the fields connect your code to the parts of Nuvaryn that use it:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/what-you-write-dark.svg">
+  <img src="../assets/diagrams/what-you-write-light.svg" alt="What you write, what Nuvaryn does: You bring an agent, a plan type and an executor. The contract connects them.">
+</picture>
+
 The full field list, with every rule, is in the contract reference that `nvrn agents:check` enforces.
 
 ## Plans, not tool calls

@@ -3,6 +3,11 @@
 This page states what Nuvaryn defends against and what it does not. Read it before you connect an
 agent to anything that matters.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/trust-boundaries-dark.svg">
+  <img src="assets/diagrams/trust-boundaries-light.svg" alt="Trust boundaries: Hostile text can reach the model. It cannot reach the token that writes.">
+</picture>
+
 ## What Nuvaryn protects against
 
 **Model misbehaviour, including prompt injection through untrusted input.** Issue bodies, emails

@@ -35,6 +35,7 @@ execution and an audit trail.
 | You are | Start here |
 |---|---|
 | **A developer** who wants an agent to react to webhooks or schedules without babysitting it | [Try it](#try-it-in-five-minutes), then the [Quickstart](docs/quickstart.md) and the [GitHub triage guide](docs/guides/github-triage.md) |
+| **Curious**, with or without a technical background | [The basics in four diagrams](docs/diagrams/basics.md) |
 | **Learning how production agent systems work**: leases, fencing tokens, idempotency, approvals, offline evals | The [learning path](docs/learn.md): every concept linked to the code that implements it and the test that proves it |
 | **A contributor** | [Contributing](#contributing): a five minute setup, `good first issue` labels and Discussions |
 
@@ -51,19 +52,19 @@ that matter: your issue tracker, your CRM, your billing. Three things tend to go
 3. **They act on bad reasoning.** A model misreads an issue and closes it, or a crafted webhook
    payload talks the agent into posting something it should not.
 
+Nuvaryn has an answer to each of them, and to two more:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/when-things-break-dark.svg">
+  <img src="docs/assets/diagrams/when-things-break-light.svg" alt="When something goes wrong: Five typical failures of unattended AI, and what Nuvaryn does about each.">
+</picture>
+
 ## How it works
 
-```mermaid
-flowchart LR
-    T["Trigger<br/>webhook, schedule, dispatch"] --> A["Agent<br/>read-only tools,<br/>proposes a typed plan"]
-    A --> H{"Human<br/>approves the plan hash"}
-    H -->|approved| X["Executor<br/>acts once,<br/>writes a receipt"]
-    H -->|rejected or expired| N["Nothing happens"]
-    T -.-> L[("Ledger<br/>SQLite or PostgreSQL")]
-    A -.-> L
-    H -.-> L
-    X -.-> L
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/big-idea-dark.svg">
+  <img src="docs/assets/diagrams/big-idea-light.svg" alt="The AI proposes. A person decides: The AI prepares the work on its own. Nothing outside changes until someone says yes.">
+</picture>
 
 - The **agent** only reads and proposes. Its tools are read-only. Its output is a typed `Plan`.
 - A **human** approves the exact plan, identified by a hash.
@@ -71,6 +72,9 @@ flowchart LR
   receipts, so it knows whether something already happened.
 - The **ledger** is the single source of truth for all of it. Any process can die at any moment
   and the next one continues from the rows.
+
+More pictures, from the path of one event to the database tables:
+[Nuvaryn in diagrams](docs/diagrams.md).
 
 ## Try it in five minutes
 
@@ -96,7 +100,12 @@ uvx --from nuvaryn nvrn init hello --no-input
 ## A first look
 
 This is the complete hello-world agent that `nvrn init` generates. It is a normal pydantic-ai
-agent, a plan type, an executor, and a contract that tells Nuvaryn how to run them.
+agent, a plan type, an executor, and a contract that tells Nuvaryn how to run them:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/what-you-write-dark.svg">
+  <img src="docs/assets/diagrams/what-you-write-light.svg" alt="What you write, what Nuvaryn does: You bring an agent, a plan type and an executor. The contract connects them.">
+</picture>
 
 ```python
 # app/agents/hello.py
@@ -233,6 +242,9 @@ What comes next is in the [roadmap](docs/roadmap.md). Known limits are documente
 ## Documentation
 
 - [Quickstart](docs/quickstart.md): ten minutes, no API key.
+- [Nuvaryn in diagrams](docs/diagrams.md): [the basics](docs/diagrams/basics.md),
+  [architecture](docs/diagrams/architecture.md), [lifecycle](docs/diagrams/lifecycle.md),
+  [reliability and safety](docs/diagrams/reliability.md).
 - [Learning path](docs/learn.md): production agent patterns, mapped to code and tests.
 - Concepts: [triggers](docs/concepts/triggers.md),
   [work items](docs/concepts/work-items.md), [the ledger](docs/concepts/ledger.md),

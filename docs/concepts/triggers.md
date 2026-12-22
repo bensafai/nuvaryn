@@ -32,6 +32,13 @@ The dispatcher reads stored events in order and gives each one a final state:
 | `dropped_self_authored` | The event was caused by Nuvaryn's own bot account. |
 | `dropped_unbound` | No enabled agent listens for this event type. |
 
+The questions behind these outcomes, in the order they are asked:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/event-outcomes-dark.svg">
+  <img src="../assets/diagrams/event-outcomes-light.svg" alt="What happens to an incoming event: The dispatcher asks five questions in this order. Every event gets one outcome.">
+</picture>
+
 `dropped_self_authored` is what keeps an agent from talking to itself. When the triage agent posts a
 comment, GitHub sends an `issue_comment.created` webhook back. Its actor is the bot account listed
 in `ingestion.bot_identities`, so the dispatcher drops it before any agent sees it.

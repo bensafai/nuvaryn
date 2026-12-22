@@ -5,7 +5,13 @@ someone dispatches work by hand. The agent reads what it needs, proposes a plan,
 approves the plan, and only then does an executor touch the outside world. Every step lands in one
 database, the ledger, so a crash never loses work and never repeats a side effect it should not.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/big-idea-dark.svg">
+  <img src="assets/diagrams/big-idea-light.svg" alt="The AI proposes. A person decides: The AI prepares the work on its own. Nothing outside changes until someone says yes.">
+</picture>
+
 Start with the [Quickstart](quickstart.md). It takes about ten minutes and needs no API key.
+Prefer pictures? See [Nuvaryn in diagrams](diagrams.md).
 Learning how production agent systems work? Follow the [learning path](learn.md).
 
 ## Concepts

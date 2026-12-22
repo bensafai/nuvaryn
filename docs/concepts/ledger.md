@@ -16,6 +16,8 @@ same on both, and one contract test suite runs against each. See [Databases](../
 | Governance | `plans`, `approvals`, `executions`, `execution_attempts`, `execution_receipts` |
 | Cost | `budget_days`, `budget_reservations`, `call_records`, `spend_entries` |
 
+The key columns and relations are in [the ledger schema](../diagrams/architecture.md#the-ledger-schema).
+
 Every schema change is an Alembic migration that runs on both databases. `nvrn migrate` applies the
 framework's migrations first, then your project's own, from `migrations/`.
 
@@ -38,6 +40,11 @@ That is what the fencing token is for. Every write a worker makes about a run or
 carries `AND fencing_token = :my_token`. After a reclaim the token in the ledger is higher, so the
 sleeper's write affects zero rows. The worker notices and stops. It cannot overwrite the newer
 attempt's result.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/lease-fencing-dark.svg">
+  <img src="../assets/diagrams/lease-fencing-light.svg" alt="Two workers, one run: A worker that wakes up too late cannot overwrite the work of its successor.">
+</picture>
 
 Executors are fenced the same way, and they check the token once more in the transaction that
 records the send attempt, right before the request goes out. The one gap that remains is described

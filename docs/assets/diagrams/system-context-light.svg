@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">System context</title>
+<desc id="d">Who and what a Nuvaryn application talks to (C4 level 1).</desc>
+<defs><marker id="arrow-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#64748b"/></marker><marker id="arrow-trigger" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#0369a1"/></marker><marker id="arrow-agent" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#6d28d9"/></marker><marker id="arrow-human" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#9a4508"/></marker><marker id="arrow-executor" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#047857"/></marker></defs><style>.p{opacity:0}@media (prefers-reduced-motion:no-preference){.p{animation:f 5.4s linear infinite both}}@keyframes f{0%{stroke-dashoffset:0;opacity:0}2.04%,18.33%{opacity:.95}20.37%,100%{stroke-dashoffset:-100;opacity:0}}</style>
+<rect width="1200" height="900" rx="20" fill="#ffffff"/>
+<path class="e" d="M278 475L440 475" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M760 505L922 505" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M600 274L600 410" fill="none" stroke="#9a4508" stroke-width="2" marker-end="url(#arrow-human)"/>
+<path class="e" d="M440 535L278 535" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M198 274L198 358Q198 370 210 370L478 370Q490 370 490 382L490 410" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M1002 274L1002 358Q1002 370 990 370L722 370Q710 370 710 382L710 410" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M520 600L520 648Q520 660 508 660L357 660Q345 660 345 672L345 720" fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M680 600L680 648Q680 660 692 660L843 660Q855 660 855 672L855 720" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-line)"/>
+<path class="p" style="animation-delay:0.0s" d="M278 475L440 475" pathLength="100" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:1.1s" d="M760 505L922 505" pathLength="100" fill="none" stroke="#6d28d9" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:2.2s" d="M600 274L600 410" pathLength="100" fill="none" stroke="#9a4508" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:3.3s" d="M440 535L278 535" pathLength="100" fill="none" stroke="#047857" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<rect class="n" x="48" y="124" width="300" height="150" rx="14" fill="#edeef0" stroke="#475569" stroke-width="1.75"/>
+<rect class="n" x="450" y="124" width="300" height="150" rx="14" fill="#f5ece6" stroke="#9a4508" stroke-width="1.75"/>
+<rect class="n" x="852" y="124" width="300" height="150" rx="14" fill="#edeef0" stroke="#475569" stroke-width="1.75"/>
+<rect class="n" x="48" y="430" width="230" height="150" rx="14" fill="#e6f0f6" stroke="#0369a1" stroke-width="1.75"/>
+<rect class="n" x="440" y="410" width="320" height="190" rx="14" fill="#e7e8ea" stroke="#0f172a" stroke-width="1.75"/>
+<rect class="n" x="922" y="430" width="230" height="150" rx="14" fill="#f0eafb" stroke="#6d28d9" stroke-width="1.75"/>
+<rect class="n" x="180" y="720" width="330" height="110" rx="14" fill="#e6f0f6" stroke="#0369a1" stroke-width="1.75" stroke-dasharray="6 5"/>
+<rect class="n" x="690" y="720" width="330" height="110" rx="14" fill="#edeef0" stroke="#475569" stroke-width="1.75" stroke-dasharray="6 5"/>
+<text x="48" y="58" font-size="28" font-weight="700" fill="#0f172a" text-anchor="start">System context</text>
+<text x="48" y="88" font-size="17" font-weight="400" fill="#475569" text-anchor="start">Who and what a Nuvaryn application talks to (C4 level 1).</text>
+<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" transform="translate(182 132.92) scale(1.33333)" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="198" y="191.68" font-size="18" font-weight="650" fill="#475569" text-anchor="middle">Developer</text>
+<text x="198" y="211.68" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">[Person]</text>
+<text x="198" y="237.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">writes the agent, plan</text>
+<text x="198" y="259.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">type and executors</text>
+<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" transform="translate(584 132.92) scale(1.33333)" fill="none" stroke="#9a4508" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="600" y="191.68" font-size="18" font-weight="650" fill="#9a4508" text-anchor="middle">Reviewer</text>
+<text x="600" y="211.68" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">[Person]</text>
+<text x="600" y="237.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">approves or rejects</text>
+<text x="600" y="259.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">every plan</text>
+<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" transform="translate(986 132.92) scale(1.33333)" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1002" y="191.68" font-size="18" font-weight="650" fill="#475569" text-anchor="middle">Operator</text>
+<text x="1002" y="211.68" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">[Person]</text>
+<text x="1002" y="237.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">runs it, sets budgets,</text>
+<text x="1002" y="259.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">settles unclear cases</text>
+<text x="163" y="476.68" font-size="18" font-weight="650" fill="#0369a1" text-anchor="middle">GitHub</text>
+<text x="163" y="496.68" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">[External system]</text>
+<text x="163" y="522.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">sends events, holds</text>
+<text x="163" y="544.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">issues and comments</text>
+<text x="600" y="466.6" font-size="21" font-weight="650" fill="#0f172a" text-anchor="middle">Your Nuvaryn application</text>
+<text x="600" y="486.6" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">[Software system]</text>
+<text x="600" y="512.68" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">Turns events into plans, waits</text>
+<text x="600" y="534.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">for approval, then acts. Keeps</text>
+<text x="600" y="556.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">all state in one SQL database.</text>
+<text x="1037" y="476.68" font-size="18" font-weight="650" fill="#6d28d9" text-anchor="middle">Model provider</text>
+<text x="1037" y="496.68" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">[External system]</text>
+<text x="1037" y="522.76" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">OpenAI, Anthropic,</text>
+<text x="1037" y="544.84" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">Google or compatible</text>
+<text x="345" y="757.72" font-size="18" font-weight="650" fill="#0369a1" text-anchor="middle">Your other systems</text>
+<text x="345" y="777.72" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">[External system]</text>
+<text x="345" y="803.8" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">only through executors you write</text>
+<text x="855" y="757.72" font-size="18" font-weight="650" fill="#475569" text-anchor="middle">Tracing backend</text>
+<text x="855" y="777.72" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">[External system]</text>
+<text x="855" y="803.8" font-size="16" font-weight="400" fill="#0f172a" text-anchor="middle">OpenTelemetry, off by default</text>
+<rect x="291.087" y="447.75" width="135.825" height="19.8" rx="5" fill="#ffffff"/>
+<text x="359" y="462" font-size="15" font-weight="400" fill="#0369a1" text-anchor="middle">webhooks, HTTPS</text>
+<rect x="781.075" y="477.75" width="119.85" height="19.8" rx="5" fill="#ffffff"/>
+<text x="841" y="492" font-size="15" font-weight="400" fill="#6d28d9" text-anchor="middle">prompts, HTTPS</text>
+<rect x="503.062" y="319.75" width="193.875" height="19.8" rx="5" fill="#ffffff"/>
+<text x="600" y="334" font-size="15" font-weight="400" fill="#9a4508" text-anchor="middle">decides on the exact plan</text>
+<rect x="530.85" y="343.75" width="138.3" height="19.8" rx="5" fill="#ffffff"/>
+<text x="600" y="358" font-size="15" font-weight="400" fill="#9a4508" text-anchor="middle">CLI or control API</text>
+<rect x="285.387" y="544.75" width="147.225" height="19.8" rx="5" fill="#ffffff"/>
+<text x="359" y="559" font-size="15" font-weight="400" fill="#047857" text-anchor="middle">reads, writes, REST</text>
+<rect x="247.65" y="360.75" width="164.7" height="19.8" rx="5" fill="#ffffff"/>
+<text x="330" y="375" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">builds and tests, nvrn</text>
+<rect x="798.975" y="360.75" width="142.05" height="19.8" rx="5" fill="#ffffff"/>
+<text x="870" y="375" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">operates, nvrn CLI</text>
+<rect x="377.925" y="650.75" width="108.15" height="19.8" rx="5" fill="#ffffff"/>
+<text x="432" y="665" font-size="15" font-weight="400" fill="#047857" text-anchor="middle">after approval</text>
+<rect x="705.938" y="650.75" width="124.125" height="19.8" rx="5" fill="#ffffff"/>
+<text x="768" y="665" font-size="15" font-weight="400" fill="#475569" text-anchor="middle">run spans, OTLP</text>
+<text x="48" y="868" font-size="16" font-weight="400" fill="#475569" text-anchor="start">Dashed: optional, or yours to build.</text>
+</svg>

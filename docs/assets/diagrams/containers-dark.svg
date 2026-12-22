@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1010" viewBox="0 0 1200 1010" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Processes and the ledger</title>
+<desc id="d">The processes never call each other. They only read and write rows (C4 level 2).</desc>
+<defs><marker id="arrow-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#8093b0"/></marker><marker id="arrow-trigger" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#38bdf8"/></marker><marker id="arrow-agent" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#a78bfa"/></marker><marker id="arrow-human" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#fbbf24"/></marker><marker id="arrow-executor" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#34d399"/></marker></defs><style>.p{opacity:0}@media (prefers-reduced-motion:no-preference){.p{animation:f 10.9s linear infinite both}}@keyframes f{0%{stroke-dashoffset:0;opacity:0}1.01%,9.08%{opacity:.95}10.09%,100%{stroke-dashoffset:-100;opacity:0}}</style>
+<rect width="1200" height="1010" rx="20" fill="#0b1220"/>
+<rect x="300" y="226" width="630" height="676" rx="18" fill="#121928" stroke="#94a3b8" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="322" y="660" width="586" height="200" rx="18" fill="#121928" stroke="#94a3b8" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 6"/>
+<path class="e" d="M178 348L322 348" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M414 406L414 486" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M615 706L615 590" fill="none" stroke="#8093b0" stroke-width="2" marker-end="url(#arrow-line)"/>
+<path class="e" d="M805 706L805 590" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M894 776L1010 776" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrow-agent)"/>
+<path class="e" d="M414 186L414 290" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-human)"/>
+<path class="e" d="M615 186L615 290" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-human)"/>
+<path class="e" d="M615 406L615 486" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-human)"/>
+<path class="e" d="M816 406L816 486" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-trigger)"/>
+<path class="e" d="M460 706L460 590" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M336 776L178 776" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-executor)"/>
+<path class="e" d="M805 846L805 918Q805 930 793 930L125 930Q113 930 113 918L113 870" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow-agent)"/>
+<path class="p" style="animation-delay:0.0s" d="M178 348L322 348" pathLength="100" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:1.1s" d="M414 406L414 486" pathLength="100" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:2.2s" d="M615 706L615 590" pathLength="100" fill="none" stroke="#8093b0" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:3.3s" d="M805 706L805 590" pathLength="100" fill="none" stroke="#a78bfa" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:4.4s" d="M894 776L1010 776" pathLength="100" fill="none" stroke="#a78bfa" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:5.5s" d="M615 186L615 290" pathLength="100" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:6.6s" d="M615 406L615 486" pathLength="100" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:7.7s" d="M460 706L460 590" pathLength="100" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<path class="p" style="animation-delay:8.8s" d="M336 776L178 776" pathLength="100" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 100"/>
+<rect class="n" x="322" y="120" width="385" height="66" rx="14" fill="#232320" stroke="#fbbf24" stroke-width="1.75"/>
+<rect class="n" x="48" y="290" width="130" height="580" rx="14" fill="#102336" stroke="#38bdf8" stroke-width="1.75"/>
+<rect class="n" x="1010" y="676" width="142" height="170" rx="14" fill="#1b1e36" stroke="#a78bfa" stroke-width="1.75"/>
+<rect class="n" x="322" y="290" width="184" height="116" rx="14" fill="#102336" stroke="#38bdf8" stroke-width="1.75"/>
+<rect class="n" x="523" y="290" width="184" height="116" rx="14" fill="#232320" stroke="#fbbf24" stroke-width="1.75"/>
+<rect class="n" x="724" y="290" width="184" height="116" rx="14" fill="#102336" stroke="#38bdf8" stroke-width="1.75"/>
+<path class="n" d="M322 497v82a293 11 0 0 0 586 0v-82a293 11 0 0 0 -586 0z" fill="#1e2635" stroke="#94a3b8" stroke-width="1.75"/><path d="M322 497a293 11 0 0 0 586 0" fill="none" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="336" y="706" width="178" height="140" rx="14" fill="#0f252c" stroke="#34d399" stroke-width="1.75"/>
+<rect class="n" x="526" y="706" width="178" height="140" rx="14" fill="#19202f" stroke="#94a3b8" stroke-width="1.75"/>
+<rect class="n" x="716" y="706" width="178" height="140" rx="14" fill="#1b1e36" stroke="#a78bfa" stroke-width="1.75"/>
+<text x="48" y="58" font-size="28" font-weight="700" fill="#f1f5f9" text-anchor="start">Processes and the ledger</text>
+<text x="48" y="88" font-size="17" font-weight="400" fill="#a9b7cb" text-anchor="start">The processes never call each other. They only read and write rows (C4 level 2).</text>
+<text x="514.5" y="148.44" font-size="17" font-weight="650" fill="#fbbf24" text-anchor="middle">Reviewer and operator</text>
+<text x="514.5" y="168.44" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">[Person]</text>
+<text x="910" y="256" font-size="16" font-weight="600" fill="#94a3b8" text-anchor="end">Your Nuvaryn application</text>
+<text x="113" y="540.64" font-size="18" font-weight="650" fill="#38bdf8" text-anchor="middle">GitHub</text>
+<text x="113" y="560.64" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">[External]</text>
+<text x="113" y="586.72" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">events,</text>
+<text x="113" y="608.8" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">issues,</text>
+<text x="113" y="630.88" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">comments</text>
+<text x="1081" y="721.64" font-size="18" font-weight="650" fill="#a78bfa" text-anchor="middle">Model</text>
+<text x="1081" y="741.64" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">[External]</text>
+<text x="1081" y="767.72" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">OpenAI,</text>
+<text x="1081" y="789.8" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">Anthropic,</text>
+<text x="1081" y="811.88" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">Google</text>
+<text x="414" y="319.36" font-size="17" font-weight="650" fill="#38bdf8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">nvrn serve</text>
+<text x="414" y="339.36" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">[FastAPI]</text>
+<text x="414" y="365.44" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">webhooks and</text>
+<text x="414" y="387.52" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">control API</text>
+<text x="615" y="319.36" font-size="17" font-weight="650" fill="#fbbf24" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">nvrn &lt;command&gt;</text>
+<text x="615" y="339.36" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">[CLI]</text>
+<text x="615" y="365.44" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">decide, inspect,</text>
+<text x="615" y="387.52" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">dispatch</text>
+<text x="816" y="319.36" font-size="17" font-weight="650" fill="#38bdf8" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">nvrn scheduler</text>
+<text x="816" y="339.36" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">[Process]</text>
+<text x="816" y="365.44" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">one event per</text>
+<text x="816" y="387.52" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">cron tick</text>
+<text x="615" y="536.54" font-size="19" font-weight="650" fill="#94a3b8" text-anchor="middle">Ledger</text>
+<text x="615" y="562.62" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">SQLite or PostgreSQL. The only way the parts talk.</text>
+<text x="342" y="690" font-size="16" font-weight="600" fill="#94a3b8" text-anchor="start">nvrn worker</text>
+<text x="425" y="746.32" font-size="17" font-weight="650" fill="#34d399" text-anchor="middle">Executor slots</text>
+<text x="425" y="772.4" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">4 by default,</text>
+<text x="425" y="794.48" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">write token,</text>
+<text x="425" y="816.56" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">no model call</text>
+<text x="615" y="746.32" font-size="17" font-weight="650" fill="#94a3b8" text-anchor="middle">Housekeeping</text>
+<text x="615" y="772.4" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">dispatch, expiry,</text>
+<text x="615" y="794.48" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">catch-up,</text>
+<text x="615" y="816.56" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">retention</text>
+<text x="805" y="746.32" font-size="17" font-weight="650" fill="#a78bfa" text-anchor="middle">Run slots</text>
+<text x="805" y="772.4" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">4 by default,</text>
+<text x="805" y="794.48" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">call the agent,</text>
+<text x="805" y="816.56" font-size="16" font-weight="400" fill="#f1f5f9" text-anchor="middle">read token</text>
+<rect x="208.45" y="320.75" width="59.1" height="19.8" rx="5" fill="#0b1220"/>
+<text x="238" y="335" font-size="15" font-weight="400" fill="#38bdf8" text-anchor="middle">signed</text>
+<rect x="200.238" y="355.75" width="75.525" height="19.8" rx="5" fill="#0b1220"/>
+<text x="238" y="370" font-size="15" font-weight="400" fill="#38bdf8" text-anchor="middle">webhook</text>
+<rect x="345.337" y="431.75" width="137.325" height="19.8" rx="5" fill="#121928"/>
+<text x="414" y="446" font-size="15" font-weight="400" fill="#38bdf8" text-anchor="middle">events, decisions</text>
+<rect x="566.138" y="618.75" width="97.725" height="19.8" rx="5" fill="#121928"/>
+<text x="615" y="633" font-size="15" font-weight="400" fill="#a9b7cb" text-anchor="middle">queues runs</text>
+<rect x="731.388" y="618.75" width="147.225" height="19.8" rx="5" fill="#121928"/>
+<text x="805" y="633" font-size="15" font-weight="400" fill="#a78bfa" text-anchor="middle">claims, plans, cost</text>
+<rect x="935.987" y="748.75" width="68.025" height="19.8" rx="5" fill="#0b1220"/>
+<text x="970" y="763" font-size="15" font-weight="400" fill="#a78bfa" text-anchor="middle">metered</text>
+<rect x="946.562" y="783.75" width="46.875" height="19.8" rx="5" fill="#0b1220"/>
+<text x="970" y="798" font-size="15" font-weight="400" fill="#a78bfa" text-anchor="middle">calls</text>
+<rect x="420" y="199.75" width="54.375" height="19.8" rx="5" fill="#0b1220"/>
+<text x="426" y="214" font-size="15" font-weight="400" fill="#fbbf24" text-anchor="start">HTTPS</text>
+<rect x="621" y="199.75" width="46.875" height="19.8" rx="5" fill="#0b1220"/>
+<text x="627" y="214" font-size="15" font-weight="400" fill="#fbbf24" text-anchor="start">shell</text>
+<rect x="574.612" y="431.75" width="80.775" height="19.8" rx="5" fill="#121928"/>
+<text x="615" y="446" font-size="15" font-weight="400" fill="#fbbf24" text-anchor="middle">decisions</text>
+<rect x="770.888" y="431.75" width="90.225" height="19.8" rx="5" fill="#121928"/>
+<text x="816" y="446" font-size="15" font-weight="400" fill="#38bdf8" text-anchor="middle">tick events</text>
+<rect x="397.225" y="618.75" width="125.55" height="19.8" rx="5" fill="#121928"/>
+<text x="460" y="633" font-size="15" font-weight="400" fill="#34d399" text-anchor="middle">claims, receipts</text>
+<rect x="204.213" y="748.75" width="67.575" height="19.8" rx="5" fill="#0b1220"/>
+<text x="238" y="763" font-size="15" font-weight="400" fill="#34d399" text-anchor="middle">checks,</text>
+<rect x="192.662" y="783.75" width="90.675" height="19.8" rx="5" fill="#0b1220"/>
+<text x="238" y="798" font-size="15" font-weight="400" fill="#34d399" text-anchor="middle">then writes</text>
+<rect x="402.45" y="920.75" width="395.1" height="19.8" rx="5" fill="#0b1220"/>
+<text x="600" y="935" font-size="15" font-weight="400" fill="#a78bfa" text-anchor="middle">agent tools read issues and labels with the read token</text>
+<text x="48" y="974" font-size="16" font-weight="400" fill="#a9b7cb" text-anchor="start">An arrow points from the part that starts the exchange. For local work, nvrn dev runs serve, scheduler and worker in one process.</text>
+</svg>
