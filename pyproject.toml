@@ -18,6 +18,8 @@ dependencies = [
     "typer>=0.29,<0.30",
     "httpx>=0.29,<0.30",
     "cronsim>=2.9,<3",
+    # Windows and slim containers have no system timezone database
+    "tzdata>=2026.1,<2028",
 ]
 
 [project.optional-dependencies]

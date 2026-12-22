@@ -37,9 +37,18 @@ class ErrorBody(BaseModel):
     error: ErrorDetail
 
 
-def error_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
+# FastAPI describes a status with the phrase of the running Python, and 3.13 renamed these two.
+_RENAMED = {413: "Content Too Large", 422: "Unprocessable Content"}
+
+
+def error_responses(
+    *statuses: int, model: type[BaseModel] = ErrorBody
+) -> dict[int | str, dict[str, Any]]:
     """OpenAPI `responses` entries declaring STATUSES with the error body."""
-    return {status: {"model": ErrorBody} for status in statuses}
+    return {
+        status: {"model": model} | ({"description": _RENAMED[status]} if status in _RENAMED else {})
+        for status in statuses
+    }
 
 
 class ApiError(Exception):

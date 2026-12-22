@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy.exc import DBAPIError
 
 from nuvaryn.adapters.ledger.repo import SqlEventInbox
+from nuvaryn.api.auth import error_responses
 from nuvaryn.ingestion.domain.events import Duplicate, InvalidSignature
 from nuvaryn.ingestion.ports import EventNormalizer, SignatureVerifier
 from nuvaryn.ingestion.webhook import GitHubNormalizer, GitHubVerifier
@@ -37,11 +38,6 @@ class Accepted(BaseModel):
 
 class WebhookError(BaseModel):
     error: str
-
-
-_ERRORS: dict[int | str, dict[str, object]] = {
-    status: {"model": WebhookError} for status in (400, 401, 404, 413, 503)
-}
 
 
 def _reject(
@@ -88,7 +84,7 @@ def webhook_router(
         "/webhooks/{source}/{instance}",
         status_code=202,
         response_model=Accepted,
-        responses=_ERRORS,
+        responses=error_responses(400, 401, 404, 413, 503, model=WebhookError),
     )
     async def receive(source: str, instance: str, request: Request) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
         configured = ingestion.sources.get(source, {}).get(instance)

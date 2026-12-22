@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import zoneinfo
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
@@ -90,3 +91,12 @@ def test_every_now_in_a_tick_interval_maps_to_one_identity(now: int, cron: str, 
     assert latest_due_tick(cron, tz, following - 1) == tick
     assert delivery_id("s", tick).endswith("Z")
     assert datetime.fromtimestamp(tick / 1_000_000, UTC).microsecond == 0
+
+
+def test_timezones_resolve_without_a_system_database() -> None:
+    """Windows and slim containers have none, so the package has to bring its own."""
+    zoneinfo.reset_tzpath(to=[])
+    try:
+        assert zoneinfo.ZoneInfo.no_cache("Europe/Berlin").key == "Europe/Berlin"
+    finally:
+        zoneinfo.reset_tzpath()

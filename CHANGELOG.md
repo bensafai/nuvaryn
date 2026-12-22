@@ -40,6 +40,9 @@ stays `0.1.0.dev0` until the release is cut.
 
 ### Fixed
 
+- Timezones resolve on Windows and in slim containers, which have no system timezone database:
+  `tzdata` is now a dependency.
+- The OpenAPI document no longer differs between Python versions.
 - Under `models.offline` the role models are an offline stand-in instead of the provider model, so
   `nvrn dev` runs end to end under the test profile without an API key.
 - The generated test profile sets a zero fallback price, so the placeholder model name no longer

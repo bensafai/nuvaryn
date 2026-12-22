@@ -14,7 +14,7 @@ import netguard
 
 pytestmark = pytest.mark.no_network
 
-GUARD_SOURCE = Path(netguard.__file__).read_text()
+GUARD_SOURCE = Path(netguard.__file__).read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(
