@@ -51,6 +51,10 @@ async def _call_records(project: Path) -> list[dict[str, Any]]:
         await engine.dispose()
 
 
+async def _embedding_calls(project: Path) -> list[dict[str, Any]]:
+    return [r for r in await _call_records(project) if r["kind"] == "embedding"]
+
+
 async def test_worker_meters_the_embedding_calls_of_an_agent(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -61,13 +65,14 @@ async def test_worker_meters_the_embedding_calls_of_an_agent(
     assert run_cli(project, "dispatch", "triage")[0] == 0
 
     stop = anyio.Event()
-    with anyio.fail_after(20):
+    with anyio.fail_after(60):  # a loaded CI runner may take seconds to claim the run
         async with anyio.create_task_group() as tg:
             tg.start_soon(partial(serve_worker, stand_in=True), settings, project, stop)
-            await anyio.sleep(1.5)
-            stop.set()
+            while not await _embedding_calls(project):  # noqa: ASYNC110 - polls another task's rows
+                await anyio.sleep(0.05)
+            stop.set()  # the run in flight ends within the grace period
 
-    [call] = [r for r in await _call_records(project) if r["kind"] == "embedding"]
+    [call] = await _embedding_calls(project)
     assert (call["role"], call["provider"], call["model"]) == ("docs", "openai", "e")
     assert call["error"] is None
 
@@ -105,4 +110,4 @@ async def test_the_test_runtime_hands_the_agent_a_fake_embedder(project: Path) -
         await engine.dispose()
 
     assert (run.state, run.failure_reason) == ("proposed", None)
-    assert "embedding" in [r["kind"] for r in await _call_records(project)]
+    assert await _embedding_calls(project)
