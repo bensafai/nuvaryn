@@ -74,6 +74,8 @@ def test_ctrl_break_stops_uvicorn_cleanly(project: Path) -> None:
     assert _break(proc) == 0
     with (
         pytest.raises(ConnectionRefusedError),
-        socket.create_connection(("127.0.0.1", port), timeout=1),
+        socket.create_connection(
+            ("127.0.0.1", port), timeout=10
+        ),  # Windows refuses only after about 2 s
     ):
         pass  # the port is closed again

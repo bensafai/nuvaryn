@@ -5,7 +5,6 @@ The CLI decides through the same `LedgerApprovalService` as the control API.
 
 from __future__ import annotations
 
-import getpass
 import json
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import asdict, replace
@@ -56,7 +55,9 @@ def run_ledger[T](state: CliState, work: Callable[[SqlLedger, Settings], Awaitab
 
 
 def decider(settings: Settings) -> DeciderIdentity:
-    return DeciderIdentity("cli", settings.cli.operator_identity or getpass.getuser())
+    if not settings.cli.operator_identity:
+        fail(ExitCode.SETTINGS_INVALID, "no OS user name to record: set cli.operator_identity")
+    return DeciderIdentity("cli", settings.cli.operator_identity)
 
 
 def service(

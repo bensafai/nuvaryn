@@ -222,8 +222,16 @@ class TelemetrySettings(_Section):
     otlp_endpoint: str | None = None  # None: the OTLP exporter default or OTEL_* env
 
 
+def _os_user() -> str:
+    """The OS user name, empty where there is none, such as a container with an arbitrary UID."""
+    try:
+        return getpass.getuser()
+    except (OSError, ImportError, KeyError):  # before Python 3.13 not only OSError
+        return ""
+
+
 class CliSettings(_Section):
-    operator_identity: str = Field(default_factory=getpass.getuser)
+    operator_identity: str = Field(default_factory=_os_user)
 
 
 class LoggingSettings(_Section):

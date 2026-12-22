@@ -40,6 +40,8 @@ stays `0.1.0.dev0` until the release is cut.
 
 ### Fixed
 
+- `nvrn` starts without an OS user name, as in a container with an arbitrary UID. A decision then
+  needs `cli.operator_identity`.
 - A process on SQLite no longer hangs on shutdown when a statement was cancelled while it ran.
 - Concurrent SQLite writers wait up to 30 s for the write lock instead of failing with
   `database is locked` after 5 s.

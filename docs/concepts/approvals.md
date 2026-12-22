@@ -44,7 +44,7 @@ its executions can never get out of step.
 ## Who decided
 
 Every decision records who made it. On the CLI that is `cli.operator_identity` (your OS user name
-by default). On the control API it is the name of the token in `api.tokens`, and only tokens with
+by default, required where there is none, as in a container with an arbitrary UID). On the control API it is the name of the token in `api.tokens`, and only tokens with
 the `approve` scope may decide. A `read` token gets `403 insufficient_scope`.
 
 ## Deciding
