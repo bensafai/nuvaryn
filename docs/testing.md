@@ -53,7 +53,7 @@ What the suite proves, besides unit and contract tests:
 | self trigger | A simulated day with bot-authored webhook echoes starts zero runs |
 | provider switch | Switching provider in settings only keeps the offline test green |
 | webhook ack | 100 signed webhooks are all acknowledged within 10 s |
-| simulated day | 24 simulated hours of schedules run in under a second |
+| simulated day | 24 simulated hours of schedules run in under a second (3 s on CI runners) |
 | event dedup | 1,000 redeliveries and two schedulers produce zero duplicate events |
 | conflicting decisions | 1,000 conflicting decision pairs: exactly one winner each |
 | canaries | Canary secrets never appear in rows, logs, traces, CLI output or API responses |

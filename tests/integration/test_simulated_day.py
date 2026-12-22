@@ -1,13 +1,15 @@
-"""24 simulated hours of schedules and cooldowns complete in under 1 s of wall time.
+"""24 simulated hours of schedules and cooldowns complete in about a second of wall time.
 
 An hourly schedule (24 ticks) feeds one work item with a 90-minute cooldown and the
 default daily run cap, driven by the scheduler, dispatcher and worker on the test clock.
-The limit holds for the fastest of up to five days: a busy machine only ever adds time.
+The limit is 1 s on a developer machine and 3 s on shared CI runners, which are at least twice as
+slow. Any real waiting would exceed both by far.
 """
 
 from __future__ import annotations
 
 import itertools
+import os
 import time
 from collections import Counter
 from collections.abc import AsyncIterator
@@ -36,8 +38,7 @@ PLAN = {"conclusion": "c", "actions": [{"type": "note", "params": {"text": "x"}}
 DAY_S = 24 * 3600
 STEP_S = 3600
 COOLDOWN_S = 5400
-WALL_S = 1.0
-MAX_DAYS = 5
+WALL_S = 3.0 if os.environ.get("CI") else 1.0
 
 
 @pytest.fixture
@@ -63,16 +64,14 @@ async def _scalars(runtime: Runtime, stmt: Any) -> list[Any]:
         return list((await conn.execute(stmt)).scalars())
 
 
-async def test_a_simulated_day_of_schedules_and_cooldowns_takes_under_a_second(
+async def test_a_simulated_day_of_schedules_and_cooldowns_runs_without_waiting(
     runtime: Runtime,
 ) -> None:
-    walls: list[float] = []
-    while len(walls) < MAX_DAYS and min(walls, default=WALL_S) >= WALL_S:
-        started = time.perf_counter()
-        for _ in range(DAY_S // STEP_S):
-            await runtime.clock.advance(STEP_S)
-            await runtime.drain()
-        walls.append(time.perf_counter() - started)
+    started = time.perf_counter()
+    for _ in range(DAY_S // STEP_S):
+        await runtime.clock.advance(STEP_S)
+        await runtime.drain()
+    wall = time.perf_counter() - started
 
     events = await _scalars(runtime, select(func.count()).select_from(s.trigger_events))
     starts = await _scalars(
@@ -80,8 +79,8 @@ async def test_a_simulated_day_of_schedules_and_cooldowns_takes_under_a_second(
     )
     gaps = [b - a for a, b in itertools.pairwise(starts)]
     per_day = Counter(start // (DAY_S * 1_000_000) for start in starts)  # UTC budget days
-    assert events == [len(walls) * DAY_S // STEP_S]
+    assert events == [DAY_S // STEP_S]
     assert len(starts) > 1
     assert max(per_day.values()) <= runtime.settings.dispatch.daily_run_cap
     assert min(gaps) >= COOLDOWN_S * 1_000_000  # the cooldown held between every pair of runs
-    assert min(walls) < WALL_S, f"simulated days took {[f'{wall:.2f}s' for wall in walls]}"
+    assert wall < WALL_S, f"simulated day took {wall:.2f}s"

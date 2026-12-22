@@ -100,7 +100,7 @@ markers = [
     "output_ceilings: no model request without output-token ceiling",
     "self_trigger: zero self-triggered runs",
     "webhook_ack: webhook acknowledgement latency",
-    "simulated_day: simulated 24 h of schedules in under 1 s",
+    "simulated_day: simulated 24 h of schedules in under 1 s, 3 s in CI",
     "event_dedup: zero duplicate trigger events",
     "conflicting_decisions: one winner per conflicting approval pair",
     "canaries: zero leaked canary secrets",
