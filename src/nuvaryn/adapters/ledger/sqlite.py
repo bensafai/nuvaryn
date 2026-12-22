@@ -4,10 +4,14 @@ WAL, busy_timeout and foreign keys on every connection. The driver's own transac
 switched off so that the `begin` event controls BEGIN: write transactions take the database-wide
 write lock up front with BEGIN IMMEDIATE, read-only connections (execution option
 `READ_ONLY`) use plain BEGIN.
+
+Waiting writers poll for the lock in no fair order, so the timeout is far above any single wait:
+with 5 s a busy Windows machine failed writes with `database is locked`.
 """
 
 from __future__ import annotations
 
+import asyncio
 import re
 import subprocess
 import sys
@@ -20,7 +24,25 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 READ_ONLY = "nuvaryn_read_only"
 
 
-def create_sqlite_engine(url: str, *, busy_timeout_ms: int = 5000) -> AsyncEngine:
+def _stop_once(connection: Any) -> None:
+    """Make `stop()` of an aiosqlite connection safe to call twice.
+
+    A statement cancelled twice makes SQLAlchemy call `stop()` while its own graceful close still
+    runs. That close then calls `stop()` again and awaits a worker thread that has already ended,
+    which hangs the shutdown of the event loop.
+    """
+    stop = connection.stop
+    stopping: list[asyncio.Future[Any] | None] = []
+
+    def once() -> asyncio.Future[Any] | None:
+        if not stopping:
+            stopping.append(stop())
+        return stopping[0]
+
+    connection.stop = once
+
+
+def create_sqlite_engine(url: str, *, busy_timeout_ms: int = 30_000) -> AsyncEngine:
     engine = create_async_engine(url)
 
     @event.listens_for(engine.sync_engine, "connect")
@@ -31,6 +53,7 @@ def create_sqlite_engine(url: str, *, busy_timeout_ms: int = 5000) -> AsyncEngin
         cursor.execute(f"PRAGMA busy_timeout={int(busy_timeout_ms)}")
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+        _stop_once(dbapi_connection.driver_connection)
 
     @event.listens_for(engine.sync_engine, "begin")
     def _on_begin(conn: Connection) -> None:  # pyright: ignore[reportUnusedFunction]

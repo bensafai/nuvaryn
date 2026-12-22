@@ -101,7 +101,7 @@ def test_the_example_files_are_generated(root: Path) -> None:
         ".env.example",
     ):
         assert (root / name).is_file(), name
-    env = (root / ".env.example").read_text()
+    env = (root / ".env.example").read_text(encoding="utf-8")
     assert "NUVARYN_INTEGRATIONS__GITHUB" in env
     assert "read_token" in env
     assert "write_token" in env

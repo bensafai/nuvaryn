@@ -21,7 +21,7 @@ throughput differ.
 | Aspect | Behaviour |
 |---|---|
 | URL | `sqlite+aiosqlite:///./var/ledger.db` (default) |
-| Writers | One write transaction at a time, `BEGIN IMMEDIATE`, WAL mode, `busy_timeout` 5 s |
+| Writers | One write transaction at a time, `BEGIN IMMEDIATE`, WAL mode, `busy_timeout` 30 s |
 | Worker processes | Exactly one per ledger. A second `nvrn worker` refuses to start and names PostgreSQL |
 | Concurrent runs | Any number of slots inside that one worker |
 | API and scheduler | May run as separate processes next to the worker |

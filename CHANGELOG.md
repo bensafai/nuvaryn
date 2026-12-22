@@ -40,6 +40,9 @@ stays `0.1.0.dev0` until the release is cut.
 
 ### Fixed
 
+- A process on SQLite no longer hangs on shutdown when a statement was cancelled while it ran.
+- Concurrent SQLite writers wait up to 30 s for the write lock instead of failing with
+  `database is locked` after 5 s.
 - Timezones resolve on Windows and in slim containers, which have no system timezone database:
   `tzdata` is now a dependency.
 - The OpenAPI document no longer differs between Python versions.

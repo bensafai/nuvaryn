@@ -53,7 +53,10 @@ def adapter(request: pytest.FixtureRequest) -> Adapter:
 
 
 def _recorded(source: str) -> list[dict[str, Any]]:
-    return [json.loads(p.read_text()) for p in sorted((FIXTURES / source).glob("*.json"))]
+    return [
+        json.loads(p.read_text(encoding="utf-8"))
+        for p in sorted((FIXTURES / source).glob("*.json"))
+    ]
 
 
 def _first(source: str) -> tuple[dict[str, str], bytes]:

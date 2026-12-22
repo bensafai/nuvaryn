@@ -1,7 +1,9 @@
 """SQLite engine events."""
 
+import threading
 from pathlib import Path
 
+import anyio
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
@@ -58,3 +60,20 @@ def test_read_mounts_is_empty_on_windows(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(sqlite.subprocess, "run", unexpected)
 
     assert sqlite.read_mounts() == []
+
+
+def test_a_cancelled_statement_does_not_block_the_loop_shutdown(tmp_path: Path) -> None:
+    async def main() -> None:
+        url = f"sqlite+aiosqlite:///{tmp_path / 'x.db'}"
+        writer = create_sqlite_engine(url)
+        blocked = create_sqlite_engine(url, busy_timeout_ms=300)
+        async with writer.begin():
+            with anyio.move_on_after(0.1):  # cancelled inside BEGIN IMMEDIATE
+                async with blocked.begin():
+                    pass
+        # returns while the cancelled connection is still closing
+
+    done = threading.Thread(target=anyio.run, args=(main,), daemon=True)
+    done.start()
+    done.join(10)
+    assert not done.is_alive()

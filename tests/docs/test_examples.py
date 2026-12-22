@@ -141,5 +141,7 @@ def test_generated_references_are_current() -> None:
     spec.loader.exec_module(module)
     hint = "run: uv run python scripts/gen_reference.py"
 
-    assert (CODE / "docs/reference/settings.md").read_text() == module.settings_md(), hint
-    assert (CODE / "docs/reference/cli.md").read_text() == module.cli_md(), hint
+    assert (CODE / "docs/reference/settings.md").read_text(
+        encoding="utf-8"
+    ) == module.settings_md(), hint
+    assert (CODE / "docs/reference/cli.md").read_text(encoding="utf-8") == module.cli_md(), hint

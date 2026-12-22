@@ -137,7 +137,9 @@ def test_hello_world_agent_fits_in_forty_lines(
 ) -> None:
     _init(tmp_path, monkeypatch, *FLAGS)
 
-    assert len((tmp_path / "demo/app/agents/hello.py").read_text().splitlines()) <= 40
+    assert (
+        len((tmp_path / "demo/app/agents/hello.py").read_text(encoding="utf-8").splitlines()) <= 40
+    )
 
 
 def test_generated_offline_test_passes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
