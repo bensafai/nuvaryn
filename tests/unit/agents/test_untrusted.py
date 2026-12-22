@@ -87,3 +87,7 @@ def test_tool_output_is_json_inside_one_block_labelled_with_the_tool() -> None:
 
 def test_tool_output_draws_a_fresh_boundary_per_call() -> None:
     assert untrusted_tool_output("x", tool="t") != untrusted_tool_output("x", tool="t")
+
+
+def test_unpaired_surrogates_never_reach_the_prompt() -> None:
+    untrusted_tool_output({"body": "cut \ud83d"}, tool="issue").encode()  # raises on a surrogate

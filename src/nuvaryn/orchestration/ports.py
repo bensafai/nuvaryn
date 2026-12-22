@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from nuvaryn.orchestration.domain.budget import budget_day as budget_day
+from nuvaryn.orchestration.domain.run_states import AGENT_NOT_ENABLED as AGENT_NOT_ENABLED
 from nuvaryn.orchestration.domain.run_states import (
     CEILING_UNENFORCEABLE as CEILING_UNENFORCEABLE,
 )
@@ -263,6 +264,7 @@ class NewRun:
     not_before: Micros
     trace_id: str
     actor: str
+    input_version: int | None = None  # None: takes every event pending at the first claim
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,7 +300,8 @@ class Nothing:
     pass
 
 
-type ClaimResult = Claimed | Blocked | Nothing
+# LostRun: the run's worst case is above the whole daily cap, it ended `failed_limit`
+type ClaimResult = Claimed | Blocked | LostRun | Nothing
 
 
 @dataclass(frozen=True, slots=True)

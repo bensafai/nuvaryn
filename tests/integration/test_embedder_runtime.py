@@ -12,9 +12,13 @@ import pytest
 from sqlalchemy import select
 
 from nuvaryn.adapters.ledger import schema as s
+from nuvaryn.adapters.ledger.repo import SqlLedger
 from nuvaryn.adapters.ledger.sqlite import create_sqlite_engine
-from nuvaryn.runtime.roles import serve_worker
+from nuvaryn.agents.registry import load_registry
+from nuvaryn.runtime.roles import ledger_engine, serve_worker
 from nuvaryn.settings import load_settings
+from nuvaryn.testing.clock import ControllableClock
+from nuvaryn.testing.runtime import Runtime, make_fake_model
 
 from .conftest import MODULE, TOML, run_cli
 
@@ -52,18 +56,7 @@ async def test_worker_meters_the_embedding_calls_of_an_agent(
 ) -> None:
     monkeypatch.setenv("NUVARYN_WORKER__CLAIM_POLL_S", "0.05")
     monkeypatch.setenv("NUVARYN_DISPATCH__POLL_INTERVAL_S", "0.05")
-    module = project / f"{MODULE}.py"
-    source = module.read_text(encoding="utf-8")
-    source = source.replace("agent = Agent(TestModel(), output_type=NotePlan)\n", TOOL)
-    source = source.replace(
-        "def make_deps(read_clients, settings):\n    return None",
-        "def make_deps(read_clients, settings, *, embedder):\n    return embedder",
-    )
-    source = source.replace(
-        '"model_role": "default",', '"model_role": "default", "embedding_role": "docs",'
-    )
-    module.write_text(source, encoding="utf-8")
-    (project / "nuvaryn.toml").write_text(TOML + EMBEDDING, encoding="utf-8")
+    _use_embedder(project)
     settings = load_settings(project, profile="dev").settings
     assert run_cli(project, "dispatch", "triage")[0] == 0
 
@@ -77,3 +70,39 @@ async def test_worker_meters_the_embedding_calls_of_an_agent(
     [call] = [r for r in await _call_records(project) if r["kind"] == "embedding"]
     assert (call["role"], call["provider"], call["model"]) == ("docs", "openai", "e")
     assert call["error"] is None
+
+
+def _use_embedder(project: Path) -> None:
+    """Give the project's agent an embedding role and a tool that embeds its query."""
+    module = project / f"{MODULE}.py"
+    source = module.read_text(encoding="utf-8")
+    source = source.replace("agent = Agent(TestModel(), output_type=NotePlan)\n", TOOL)
+    source = source.replace(
+        "def make_deps(read_clients, settings):\n    return None",
+        "def make_deps(read_clients, settings, *, embedder):\n    return embedder",
+    )
+    source = source.replace(
+        '"model_role": "default",', '"model_role": "default", "embedding_role": "docs",'
+    )
+    module.write_text(source, encoding="utf-8")
+    (project / "nuvaryn.toml").write_text(TOML + EMBEDDING, encoding="utf-8")
+
+
+async def test_the_test_runtime_hands_the_agent_a_fake_embedder(project: Path) -> None:
+    _use_embedder(project)
+    settings = load_settings(project, profile="dev").settings
+    clock = ControllableClock(1_800_000_000_000_000)
+    engine = ledger_engine(settings, project)
+    try:
+        ledger = SqlLedger(engine, clock)
+        models = {"default": make_fake_model(settings)}
+        runtime = Runtime(ledger, clock, settings, load_registry(settings), models)
+        await runtime.dispatch("triage")
+        await runtime.drain()
+        async with ledger.reader() as reader:
+            [run] = await reader.list_runs()
+    finally:
+        await engine.dispose()
+
+    assert (run.state, run.failure_reason) == ("proposed", None)
+    assert "embedding" in [r["kind"] for r in await _call_records(project)]

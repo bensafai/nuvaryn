@@ -16,8 +16,8 @@ from nuvaryn.routing.guard_capability import RunSentinel
 from nuvaryn.settings.models import Settings
 
 
-class _StopAfterDeps(Exception):
-    """Raised by the factory: the test needs only what the runner passes to it."""
+class _StopAfterDeps(BaseException):
+    """Escapes the runner's failure handling: the test needs only what the factory was given."""
 
 
 def _settings() -> Settings:
@@ -183,3 +183,39 @@ async def test_deps_factory_receives_only_the_clients_its_contract_reads(
         await runner.run(_claimed())
 
     assert seen == [expected]
+
+
+async def test_a_run_of_an_agent_that_is_not_enabled_fails_alone() -> None:
+    runner = AgentRunner(
+        {},
+        {},
+        sink=cast(Any, None),
+        guard=RunSentinel,
+        read_clients={},
+        settings=_settings(),
+    )
+
+    outcome = await runner.run(_claimed())
+
+    assert (outcome.result.state, outcome.result.failure_reason) == ("failed", "agent_not_enabled")
+
+
+async def test_a_failing_deps_factory_fails_the_run_and_logs_the_cause(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def factory(read_clients: object, given: Settings) -> object:
+        raise KeyError("github:ghe")
+
+    runner = AgentRunner(
+        {"triage": _registration(factory)},
+        {},
+        sink=cast(Any, None),
+        guard=RunSentinel,
+        read_clients={},
+        settings=_settings(),
+    )
+
+    outcome = await runner.run(_claimed())
+
+    assert (outcome.result.state, outcome.result.failure_reason) == ("failed", "unhandled_error")
+    assert "github:ghe" in caplog.text

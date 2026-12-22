@@ -79,3 +79,27 @@ async def test_same_delivery_id_from_another_source_is_a_new_event(
     assert isinstance(await inbox.store(_event("github", "x")), Stored)
     assert isinstance(await inbox.store(_event("schedule", "x")), Stored)
     assert await _count(ledger) == 2
+
+
+async def test_unpaired_surrogates_are_replaced_before_storing(ledger: SqlLedger) -> None:
+    event = IncomingEvent(
+        source="manual",
+        source_instance="manual",
+        delivery_id="d-\ud83d",
+        event_type="manual",
+        actor="a\ud83d",
+        event_time=T0,
+        payload={"key": "x\ud83d", "emoji": "\U0001f600"},
+        target_agent="hello",
+        trace_id="t",
+    )
+    inbox = SqlEventInbox(ledger, ControllableClock(T0))
+
+    stored = await inbox.store(event)
+    again = await inbox.store(event)
+
+    assert isinstance(stored, Stored)
+    assert again == Duplicate(stored.id)
+    async with ledger.reader() as reader:
+        row, _ = await reader.get_event(stored.id)
+    assert (row.actor, row.payload) == ("a?", {"key": "x?", "emoji": "\U0001f600"})

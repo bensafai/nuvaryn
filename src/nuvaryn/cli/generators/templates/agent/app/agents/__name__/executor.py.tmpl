@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from app.agents.${name}.schemas import ExampleParams
+from nuvaryn.governance.ports import PreconditionResult, Success
 
 
 class ExampleExecutor:
-    async def check_preconditions(self, params: ExampleParams, ctx: object) -> bool:
-        # Re-read the resource and return False when the action no longer applies.
-        return True
+    async def check_preconditions(self, params: object, ctx: object) -> PreconditionResult:
+        # Re-read the resource. Return ok=False with a reason when the action no longer applies.
+        return PreconditionResult(ok=True)
 
-    async def send(self, params: ExampleParams, ctx: object) -> None:
-        raise NotImplementedError("perform the side effect with the write-scoped client")
+    async def send(self, params: dict[str, object], ctx: object) -> Success:
+        ExampleParams.model_validate(params)  # params arrive as plain JSON
+        # Perform the side effect with the write-scoped client, then
+        # return Success(external_ref="<id or URL of the result>").
+        raise NotImplementedError("perform the side effect")

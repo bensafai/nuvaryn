@@ -7,7 +7,7 @@ test drives leases, budget days and approval expiry with `await clock.advance(..
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -118,6 +118,9 @@ class Runtime:
         self.models: dict[str, Model] = dict(models)
         self._started = clock.now()
         self.telemetry: TelemetryExporter | None = None  # e.g. a span recorder
+        self.embedder: Callable[[RunMeter], Embedder] = lambda meter: make_fake_embedder(
+            settings.models, meter
+        )
         # integration -> read client, handed to each deps factory, e.g. over a FakeGitHub
         self.read_clients: dict[str, object] = dict(read_clients(settings))
         self.executors: dict[str, dict[str, ExecutorAdapter[Any]]] = {
@@ -206,6 +209,7 @@ class Runtime:
             guard=RunSentinel,
             read_clients=self.read_clients,
             settings=self.settings,
+            embedder=self.embedder,
         )
         return RunLoop(
             self.ledger,

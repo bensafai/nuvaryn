@@ -83,7 +83,8 @@ approval in front of every write.
 1. Create the bot account's write token with the "Issues: read and write" permission, and a
    separate read-only token.
 2. Fill `.env` from `.env.example` and set the model of the `triage` role in `nuvaryn.toml`.
-3. Run `uv run nvrn migrate`, then `uv run nvrn dev` on a host GitHub can reach.
+3. Run `uv run nvrn migrate`, then `uv run nvrn dev` on a host GitHub can reach. If `api.port` is
+   in use, `nvrn dev` listens on the next free port and logs it: point your tunnel or proxy there.
 4. In the repository settings, add a webhook to `https://<host>/webhooks/github/github.com` with
    content type `application/json`, your secret, and the "Issues" event.
 5. Open an issue. Then `uv run nvrn approvals list` shows the proposed plan.

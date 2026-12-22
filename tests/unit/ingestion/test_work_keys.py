@@ -24,6 +24,11 @@ def test_missing_field_is_unresolvable() -> None:
         render_work_key(TRIAGE, {"host": "github.com", "owner": "o", "repo": "r"})
 
 
+def test_a_format_the_value_does_not_support_is_unresolvable() -> None:
+    with pytest.raises(WorkKeyError, match="format"):
+        render_work_key("{host}#{number:d}", {"host": "github.com", "number": "1"})
+
+
 def test_valid_formats_have_no_issues() -> None:
     assert work_key_issues(TRIAGE, ["github"]) == []
     assert work_key_issues("nightly:{source_instance}/{schedule}", ["schedule"]) == []
@@ -38,6 +43,8 @@ def test_valid_formats_have_no_issues() -> None:
         ("x:{host}/{}", ["github"], "positional"),
         ("x:{host.name}", ["github"], "host.name"),
         ("x:{host}/{schedule}", ["github", "schedule"], "schedule"),
+        ("x:{host}#{number:d}", ["github"], "format"),
+        ("x:{host!r}", ["github"], "format"),
     ],
 )
 def test_invalid_formats_are_reported(fmt: str, sources: list[str], fragment: str) -> None:

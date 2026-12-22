@@ -5,7 +5,7 @@ from __future__ import annotations
 import contextlib
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import anyio
 import pytest
@@ -19,7 +19,13 @@ from nuvaryn.governance.domain.approval import ApprovalConflict
 from nuvaryn.governance.domain.execution_policy import EffectClass
 from nuvaryn.governance.domain.plan_hash import plan_hash
 from nuvaryn.governance.executor_loop import ExecutorLoop
-from nuvaryn.governance.ports import Ambiguous, DeciderIdentity, ExecutionContext, SendResult
+from nuvaryn.governance.ports import (
+    Ambiguous,
+    DeciderIdentity,
+    ExecutionContext,
+    RetryableFailure,
+    SendResult,
+)
 from nuvaryn.governance.service import LedgerApprovalService
 from nuvaryn.orchestration.ports import Claimed, NewPlan, RunResult
 from nuvaryn.runtime.roles import ledger_engine
@@ -28,10 +34,11 @@ from nuvaryn.testing.clock import ControllableClock
 from nuvaryn.types import FencedRef
 
 from .conftest import run_cli
-from .test_run_limits import T0, _contract, _queue  # pyright: ignore[reportPrivateUsage]
+from .test_run_limits import T0, _contract, _Flaky, _queue  # pyright: ignore[reportPrivateUsage]
 
 LEASE_S = 120  # worker.lease_s default
 TIMEOUT_S = 30  # executor.call_timeout_s default
+BACKOFF_S = 2  # executor.backoff_base_s default
 
 
 class Recording(MockExecutor):
@@ -260,6 +267,8 @@ async def test_not_applied_resolution_sends_a_reconcilable_action_at_its_attempt
     loop = _loop(ledger, clock, project, [sync])
 
     assert await loop.run_once() == execution_id
+    await clock.advance(BACKOFF_S)
+    assert await loop.run_once() == execution_id  # the one reconcile past the limit
     assert (await _rows(ledger, s.executions))[0]["state"] == "reconciliation_required"
     args = ["executions", "resolve", str(execution_id), "--not-applied", "--reason", "checked"]
     assert run_cli(project, *args)[0] == 0
@@ -269,7 +278,59 @@ async def test_not_applied_resolution_sends_a_reconcilable_action_at_its_attempt
     assert row["state"] == "succeeded"
     assert len(sync.sends) == 2
     attempts = await _rows(ledger, s.execution_attempts)
-    assert [a["kind"] for a in attempts] == ["send", "send"]
+    assert [a["kind"] for a in attempts] == ["send", "reconcile", "send"]
+
+
+@pytest.mark.parametrize("crash", [False, True])
+async def test_an_ambiguous_last_send_is_reconciled_exactly_once(
+    ledger: SqlLedger, project: Path, crash: bool
+) -> None:
+    clock = ControllableClock(T0)
+    sync = MockExecutor("sync", effect_class="reconcilable")
+    [execution_id] = await _approve(ledger, clock, [sync], max_attempts=1)
+    sync.faults.add("after_send")  # the effect happened, its response is lost
+    loop = _loop(ledger, clock, project, [sync])
+    with pytest.raises(SimulatedCrash):
+        await loop.run_once()
+    await clock.advance(LEASE_S + 1)
+    assert await loop.run_once() == execution_id  # settles the attempt without a receipt
+    await clock.advance(BACKOFF_S)
+
+    if crash:
+        sync.faults.add("during_reconcile")
+        with pytest.raises(SimulatedCrash):
+            await loop.run_once()
+        await clock.advance(LEASE_S + 1)
+    assert await loop.run_once() == execution_id
+
+    [row] = await _rows(ledger, s.executions)
+    # a crashed reconcile leaves the outcome open, it is not a second ambiguous send
+    assert row["state"] == ("reconciliation_required" if crash else "succeeded")
+    assert await loop.run_once() is None
+    assert (len(sync.sends), len(sync.reconciles)) == (1, 1)
+
+
+async def test_an_ambiguous_send_the_operator_allowed_is_never_repeated(
+    ledger: SqlLedger, project: Path
+) -> None:
+    clock = ControllableClock(T0)
+    sync = MockExecutor("sync", effect_class="reconcilable")
+    [execution_id] = await _approve(ledger, clock, [sync], max_attempts=1)
+    sync.send_results += [Ambiguous("connection reset"), Ambiguous("connection reset")]
+    loop = _loop(ledger, clock, project, [sync])
+    await loop.run_once()
+    await clock.advance(BACKOFF_S)
+    await loop.run_once()
+    args = ["executions", "resolve", str(execution_id), "--not-applied", "--reason", "checked"]
+    assert run_cli(project, *args)[0] == 0
+
+    assert await loop.run_once() == execution_id
+    await clock.advance(600)
+
+    assert await loop.run_once() is None  # `not_applied` covered the earlier send only
+    [row] = await _rows(ledger, s.executions)
+    assert row["state"] == "reconciliation_required"
+    assert len(sync.sends) == 2
 
 
 @pytest.mark.parametrize("effect", ["idempotent", "reconcilable", "unsafe"])
@@ -352,3 +413,109 @@ async def test_shutdown_during_a_send_releases_the_execution_lease(
     # The receipt-less attempt is reclaimable at once, not after the lease.
     later = ControllableClock(T0 + 1)
     assert await _loop(ledger, later, project, [MockExecutor("note")]).run_once() == execution_id
+
+
+async def _hang(params: Any, ctx: ExecutionContext) -> Any:
+    await anyio.sleep_forever()
+
+
+async def _broken(params: Any, ctx: ExecutionContext) -> Any:
+    raise ValueError("not JSON")
+
+
+async def _wrong_type(params: Any, ctx: ExecutionContext) -> Any:
+    return True
+
+
+async def _rate_limited(params: Any, ctx: ExecutionContext) -> Any:
+    return RetryableFailure("rate limit", retry_after_s=60)
+
+
+@pytest.mark.parametrize(
+    ("check", "error", "wait_s"),
+    [
+        (_hang, "TimeoutError", 2),
+        (_broken, "ValueError: not JSON", 2),
+        (_wrong_type, "AttributeError", 2),
+        (_rate_limited, "rate limit", 60),
+    ],
+)
+async def test_preconditions_that_cannot_be_evaluated_are_a_counted_retry(
+    ledger: SqlLedger,
+    project: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    check: Any,
+    error: str,
+    wait_s: int,
+) -> None:
+    monkeypatch.setenv("NUVARYN_EXECUTOR__CALL_TIMEOUT_S", "0.05")
+    clock = ControllableClock(T0)
+    note = MockExecutor("note", effect_class="unsafe")
+    await _approve(ledger, clock, [note], max_attempts=2)
+    monkeypatch.setattr(note, "check_preconditions", check)
+    loop = _loop(ledger, clock, project, [note])
+
+    assert await loop.run_once() is not None
+    [row] = await _rows(ledger, s.executions)
+    assert (row["state"], row["attempt_count"]) == ("pending", 1)
+    assert error in row["outcome_reason"]
+    assert row["next_retry_at"] == T0 + wait_s * 1_000_000
+
+    await clock.advance(wait_s)
+    assert await loop.run_once() is not None
+    [row] = await _rows(ledger, s.executions)
+    assert (row["state"], row["attempt_count"]) == ("failed", 2)  # the attempt limit applies
+    assert note.sends == []
+
+
+async def test_a_send_without_a_result_is_ambiguous(
+    ledger: SqlLedger, project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = ControllableClock(T0)
+    mail = MockExecutor("mail", effect_class="unsafe")
+    await _approve(ledger, clock, [mail])
+
+    async def send(params: Any, ctx: ExecutionContext) -> Any:
+        return None
+
+    monkeypatch.setattr(mail, "send", send)
+
+    assert await _loop(ledger, clock, project, [mail]).run_once() is not None
+
+    [row] = await _rows(ledger, s.executions)
+    assert row["state"] == "reconciliation_required"  # the effect may have happened
+    assert "NoneType" in row["outcome_reason"]
+
+
+@pytest.mark.parametrize(("outage_s", "state"), [(60, "succeeded"), (200, "in_progress")])
+async def test_a_heartbeat_outage_stops_the_step_only_past_the_lease(
+    ledger: SqlLedger, project: Path, outage_s: int, state: str
+) -> None:
+    clock = ControllableClock(T0)
+    started, finish = anyio.Event(), anyio.Event()
+
+    class Slow(MockExecutor):
+        async def send(self, params: Any, ctx: ExecutionContext) -> SendResult:
+            started.set()
+            await finish.wait()
+            return await super().send(params, ctx)
+
+    note = Slow("note")
+    await _approve(ledger, clock, [note])
+    flaky = _Flaky(ledger)
+    loop = _loop(cast(Any, flaky), clock, project, [note])
+
+    with anyio.fail_after(10):
+        async with anyio.create_task_group() as tg:
+            tg.start_soon(loop.run_once)
+            await started.wait()
+            flaky.down = True
+            for _ in range(outage_s // 20):
+                await anyio.sleep(0.01)
+                await clock.advance(20)
+            await anyio.sleep(0.01)
+            flaky.down = False
+            finish.set()
+
+    [row] = await _rows(ledger, s.executions)
+    assert row["state"] == state

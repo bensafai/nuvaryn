@@ -31,8 +31,10 @@ def unbound_reason(target: str | None, enabled: Collection[str]) -> str | None:
 def self_authored_reason(
     actor: str | None, bot_identities: Collection[str], *, enabled: bool
 ) -> str | None:
-    """Why the event is dropped as the runtime's own, None when it is kept."""
-    if enabled and actor is not None and actor in bot_identities:
+    """Why the event is dropped as the runtime's own, None when it is kept.
+
+    Logins compare without case, as GitHub treats them."""
+    if enabled and actor is not None and actor.casefold() in {b.casefold() for b in bot_identities}:
         return f"actor {actor!r} is a bot identity of this source instance"
     return None
 

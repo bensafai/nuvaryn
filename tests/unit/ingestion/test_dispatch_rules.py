@@ -130,3 +130,8 @@ def test_event_outcome_and_reason_from_agent_rows(
     outcomes: dict[str, str], state: str, reason: str
 ) -> None:
     assert event_outcome(outcomes) == (state, reason)  # pyright: ignore[reportArgumentType]
+
+
+def test_a_bot_login_matches_in_any_case() -> None:
+    assert self_authored_reason("Nuvaryn-Bot", ["nuvaryn-bot"], enabled=True) is not None
+    assert self_authored_reason("octocat", ["nuvaryn-bot"], enabled=True) is None

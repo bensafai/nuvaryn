@@ -124,6 +124,9 @@ Start the runtime in one terminal. It runs the dispatcher, a worker and the exec
 uv run nvrn dev
 ```
 
+The API listens on `127.0.0.1:8000`. When another program already uses that port, `nvrn dev` takes
+the next free one and logs the address it listens on. `nvrn serve` never moves and exits instead.
+
 In a second terminal (also with `NUVARYN_PROFILE=test`), dispatch work and look at the plan:
 
 ```text

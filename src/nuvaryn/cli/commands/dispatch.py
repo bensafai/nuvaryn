@@ -14,6 +14,7 @@ from nuvaryn.adapters.ledger.repo import SqlEventInbox, SqlLedger
 from nuvaryn.cli.errors import ExitCode, fail
 from nuvaryn.cli.main import CliState
 from nuvaryn.ingestion.domain.events import IncomingEvent, Stored, StoreResult
+from nuvaryn.ingestion.domain.work_keys import manual_delivery_id
 from nuvaryn.runtime.clock import SystemClock
 from nuvaryn.runtime.roles import PendingMigrations, ledger_engine, require_current_schema
 from nuvaryn.settings import Settings
@@ -49,7 +50,7 @@ def dispatch(
     event = IncomingEvent(
         source="manual",
         source_instance="cli",
-        delivery_id=idempotency_key or uuid.uuid4().hex,
+        delivery_id=manual_delivery_id(agent, idempotency_key or uuid.uuid4().hex),
         event_type="manual",
         actor=None,
         event_time=SystemClock().now(),

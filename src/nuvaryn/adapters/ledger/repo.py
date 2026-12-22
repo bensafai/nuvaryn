@@ -45,6 +45,7 @@ from nuvaryn.orchestration.domain.run_states import (
     claim,
     end,
     lose_attempt,
+    refuse,
 )
 from nuvaryn.orchestration.domain.work_item import WorkItemRules, WorkItemState, admit, needs_run
 from nuvaryn.orchestration.ports import (
@@ -83,6 +84,7 @@ from nuvaryn.types import (
     NotFound,
     StaleFencingToken,
     UsdNanos,
+    replace_surrogates,
 )
 
 
@@ -298,6 +300,8 @@ class SqlLedgerSession:
         if (run := await self._one(RunRow, stmt)) is None:
             return Nothing()
         actor = f"worker:{worker}"
+        if run.worst_case_nanos > cap:
+            return await self._refuse(run, actor)
         if not await self._reserve(day, run.worst_case_nanos, cap):
             if run.state == "queued":  # a refused retry of a blocked run writes nothing
                 blocked = await self._conn.execute(
@@ -320,7 +324,7 @@ class SqlLedgerSession:
         if run.state == "budget_blocked":
             await self._history(run.id, "budget_blocked", "queued", actor)
         input_version = run.input_version
-        if input_version is None:
+        if run.started_at is None or input_version is None:
             input_version = await self._freeze_inputs(run)
         claimed = await self._one(
             RunRow,
@@ -382,23 +386,56 @@ class SqlLedgerSession:
             inputs=[_row(TriggerEventRow, m) for m in inputs.mappings()],
         )
 
+    async def _refuse(self, run: RunRow, actor: str) -> LostRun:
+        """End a run no budget day can admit. Its input counts as processed, else the catch-up
+        would queue the same run again."""
+        nxt = refuse(RunSnapshot(run.state, run.attempt_count, run.max_attempts, run.fencing_token))
+        input_version = run.input_version
+        if run.started_at is None or input_version is None:
+            input_version = await self._freeze_inputs(run)
+        r = s.runs
+        ended = await self._conn.execute(
+            r.update()
+            .where(r.c.id == run.id, r.c.state == run.state, r.c.fencing_token == run.fencing_token)
+            .values(
+                state=nxt.state,
+                failure_reason=nxt.failure_reason,
+                ended_at=self._clock.now(),
+                input_version=input_version,
+                blocked_day=None,
+            )
+        )
+        if ended.rowcount != 1:
+            raise LedgerConflict(f"run {run.id} changed during claim")
+        await self._processed(run.work_item_id, input_version)
+        await self._history(run.id, run.state, nxt.state, actor, reason=nxt.failure_reason)
+        return LostRun(run.id, nxt.failure_reason)
+
+    async def _processed(self, work_item_id: int, version: int | None) -> None:
+        w = s.work_items
+        await self._conn.execute(
+            w.update().where(w.c.id == work_item_id).values(processed_version=version)
+        )
+
     async def _freeze_inputs(self, run: RunRow) -> int:
-        """First claim: freeze the item's pending version and its unprocessed events."""
+        """First claim: freeze the unprocessed events up to the version fixed at the run's creation
+        (coalescing disabled), else up to the item's pending version."""
         w, a = s.work_items, s.trigger_event_agents
         item = (
             await self._conn.execute(
                 select(w.c.pending_version, w.c.processed_version).where(w.c.id == run.work_item_id)
             )
         ).one()
+        version = item.pending_version if run.input_version is None else run.input_version
         events = select(literal(run.id), a.c.event_id).where(
             a.c.work_item_id == run.work_item_id,
             # capped events wait for the catch-up run and are its input
             a.c.outcome.in_(("dispatched", "coalesced", "capped")),
             a.c.item_version > item.processed_version,
-            a.c.item_version <= item.pending_version,
+            a.c.item_version <= version,
         )
         await self._conn.execute(s.run_inputs.insert().from_select(["run_id", "event_id"], events))
-        return item.pending_version
+        return version
 
     async def _running(self, ref: FencedRef) -> RunRow:
         """Lock the run with a fenced no-op write. StaleFencingToken if the claim is lost."""
@@ -485,6 +522,8 @@ class SqlLedgerSession:
         if nxt.state == "failed":
             values |= {"failure_reason": nxt.failure_reason, "ended_at": self._clock.now()}
         await self._fenced_update(s.runs, ref, s.runs.c.state == "running", **values)
+        if nxt.state == "failed":  # else the catch-up retries the same input with fresh attempts
+            await self._processed(run.work_item_id, run.input_version)
         await self._history(
             run.id,
             "running",
@@ -553,6 +592,13 @@ class SqlLedgerSession:
 
     async def close_call_record(self, call_id: int, actual: CallActuals) -> None:
         c = s.call_records
+        opened = (
+            await self._conn.execute(select(c.c.run_id, c.c.fencing_token).where(c.c.id == call_id))
+        ).one_or_none()
+        if opened is None:
+            raise LedgerConflict(f"call record {call_id} does not exist")
+        # The record holds the token of the claim that opened it: a lost claim must not close it.
+        await self._running(FencedRef(opened.run_id, opened.fencing_token))
         stmt = (
             c.update()
             .where(c.c.id == call_id, c.c.state == "open")
@@ -581,10 +627,7 @@ class SqlLedgerSession:
             lease_owner=None,
             lease_expires_at=None,
         )
-        w = s.work_items
-        await self._conn.execute(
-            w.update().where(w.c.id == run.work_item_id).values(processed_version=run.input_version)
-        )
+        await self._processed(run.work_item_id, run.input_version)
         plan_id, approval_id, superseded = await self._store_plan(run, result)
         follow_up = await self._follow_up(run, f"worker:{run.lease_owner}")
         await self._history(
@@ -633,6 +676,7 @@ class SqlLedgerSession:
                 not_before=admission.not_before,
                 trace_id=run.trace_id,
                 actor=actor,
+                input_version=None if self._rules.coalescing else item.pending_version,
             )
         )
         if run_id is not None:
@@ -918,7 +962,7 @@ class SqlLedgerSession:
         t, rc = s.execution_attempts, s.execution_receipts
         last = (
             await self._conn.execute(
-                select(t.c.id, rc.c.status)
+                select(t.c.id, t.c.kind, rc.c.status)
                 .outerjoin(rc, rc.c.attempt_id == t.c.id)
                 .where(t.c.execution_id == row["id"])
                 .order_by(t.c.attempt_no.desc())
@@ -932,9 +976,10 @@ class SqlLedgerSession:
         ):
             # The operator determined the effect is absent: send, do not reconcile. Only
             # the pre-resolution attempt can match: resolution needs exhausted attempts, so a later
-            # undetermined outcome goes straight back to reconciliation_required, never claimable.
+            # attempt is past the limit, where an open outcome ends in reconciliation_required.
             last_status = "reconciled_not_applied"
         action = row["content"]["actions"][row["action_index"]]
+        orphan = last if last is not None and last.status is None else None
         return ClaimedExecution(
             ref=FencedRef(row["id"], token),
             agent_name=row["agent_name"],
@@ -946,7 +991,8 @@ class SqlLedgerSession:
             attempt_count=row["attempt_count"],
             max_attempts=row["max_attempts"],
             last_status=last_status,
-            orphan_attempt_id=last.id if last is not None and last.status is None else None,
+            orphan_attempt_id=orphan.id if orphan is not None else None,
+            orphan_kind=orphan.kind if orphan is not None else None,
         )
 
     async def begin_attempt(
@@ -1006,9 +1052,18 @@ class SqlLedgerSession:
         await self._fenced_update(
             s.executions, ref, s.executions.c.state == "in_progress", **values
         )
+        if state == "failed":  # the later actions wait for a success that cannot come any more
+            x = s.executions
+            stmt = select(x.c.plan_id, x.c.action_index).where(x.c.id == ref.id)
+            row = (await self._conn.execute(stmt)).one()
+            await self._skip_later(row.plan_id, row.action_index, "earlier action failed", now)
         await self._conn.execute(
             s.execution_receipts.insert().values(
-                attempt_id=attempt_id, recorded_at=now, **dataclasses.asdict(receipt)
+                attempt_id=attempt_id,
+                recorded_at=now,
+                status=receipt.status,
+                external_ref=receipt.external_ref,
+                error=receipt.error,
             )
         )
 
@@ -1024,7 +1079,6 @@ class SqlLedgerSession:
 
     async def skip_precondition(self, ref: FencedRef, reason: str, now: Micros) -> None:
         x = s.executions
-        skipped = {"state": "skipped_precondition", "updated_at": now}
         row = (
             await self._conn.execute(
                 x.update()
@@ -1033,20 +1087,27 @@ class SqlLedgerSession:
                     x.c.fencing_token == ref.fencing_token,
                     x.c.state == "in_progress",
                 )
-                .values(**skipped, outcome_reason=reason, lease_owner=None, lease_expires_at=None)
+                .values(
+                    state="skipped_precondition",
+                    outcome_reason=reason,
+                    lease_owner=None,
+                    lease_expires_at=None,
+                    updated_at=now,
+                )
                 .returning(x.c.plan_id, x.c.action_index)
             )
         ).first()
         if row is None:
             raise StaleFencingToken(f"executions {ref.id} token {ref.fencing_token}")
+        await self._skip_later(row.plan_id, row.action_index, "earlier precondition failed", now)
+
+    async def _skip_later(self, plan_id: int, index: int, reason: str, now: Micros) -> None:
+        """End every later pending action of the plan."""
+        x = s.executions
         await self._conn.execute(
             x.update()
-            .where(
-                x.c.plan_id == row.plan_id,
-                x.c.action_index > row.action_index,
-                x.c.state == "pending",
-            )
-            .values(**skipped, outcome_reason="earlier precondition failed")
+            .where(x.c.plan_id == plan_id, x.c.action_index > index, x.c.state == "pending")
+            .values(state="skipped_precondition", outcome_reason=reason, updated_at=now)
         )
 
     async def save_transcript(self, ref: FencedRef, messages_json: bytes) -> None:
@@ -1324,8 +1385,13 @@ class SqlEventInbox:
 
     async def store(self, event: IncomingEvent) -> StoreResult:
         e = s.trigger_events
-        values = dataclasses.asdict(event) | {
-            "payload": dict(event.payload),
+        fields = {
+            k: replace_surrogates(v) if isinstance(v, str) else v
+            for k, v in dataclasses.asdict(event).items()
+        }
+        payload = json.dumps(dict(event.payload), ensure_ascii=False)
+        values = fields | {
+            "payload": json.loads(replace_surrogates(payload)),
             "received_at": self._clock.now(),
             "state": "received",
         }
@@ -1339,7 +1405,7 @@ class SqlEventInbox:
             new_id = (await session.connection.execute(stmt)).scalar_one_or_none()
             if new_id is None:
                 existing = select(e.c.id).where(
-                    e.c.source == event.source, e.c.delivery_id == event.delivery_id
+                    e.c.source == event.source, e.c.delivery_id == values["delivery_id"]
                 )
                 return Duplicate((await session.connection.execute(existing)).scalar_one())
         return Stored(new_id)

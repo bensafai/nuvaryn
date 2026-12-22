@@ -65,7 +65,13 @@ class GitHubReadClient:
 
     async def comments(self, repo: str, number: int) -> list[Comment]:
         found = await self._get_all(f"/repos/{repo}/issues/{number}/comments")
-        return [Comment(c["id"], c["body"], c["user"]["login"], c["html_url"]) for c in found]
+        return [Comment(c["id"], c.get("body") or "", _author(c), c["html_url"]) for c in found]
+
+
+def _author(data: dict[str, Any]) -> str:
+    """The login, empty when GitHub sends `user: null` (nullable in its OpenAPI description)."""
+    user = data["user"]
+    return "" if user is None else user["login"]
 
 
 def _issue(data: dict[str, Any]) -> Issue:
@@ -74,7 +80,7 @@ def _issue(data: dict[str, Any]) -> Issue:
         title=data["title"],
         body=data.get("body") or "",
         state=data["state"],
-        author=data["user"]["login"],
+        author=_author(data),
         labels=[label["name"] for label in data["labels"]],
     )
 

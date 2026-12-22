@@ -6,8 +6,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from nuvaryn.settings import SettingsError, load_settings
+from nuvaryn.settings.models import WebhookSourceSettings
 
 
 def _issues(root: Path, **kw: object) -> dict[str, str]:
@@ -196,3 +198,9 @@ def test_a_toml_syntax_error_is_a_settings_issue_with_file_and_line(
     issues = _issues(root, env={})
     assert list(issues) == [str(root / "nuvaryn.toml")]
     assert "line 3" in issues[str(root / "nuvaryn.toml")]
+
+
+@pytest.mark.parametrize("secret", ["", "  "])
+def test_a_blank_webhook_secret_is_refused(secret: str) -> None:
+    with pytest.raises(ValidationError, match="blank"):
+        WebhookSourceSettings.model_validate({"secrets": ["a-real-secret", secret]})

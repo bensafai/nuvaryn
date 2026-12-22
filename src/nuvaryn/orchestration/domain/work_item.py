@@ -24,6 +24,7 @@ class WorkItemState:
 class WorkItemRules:
     cooldown_us: Micros = 300_000_000  # 0 disables (dispatch.cooldown_enabled, cooldown_s)
     daily_cap: int | None = 10  # None disables (dispatch.cap_enabled)
+    coalescing: bool = True  # False: a run's input is fixed at its creation (dispatch.coalescing)
 
 
 @dataclass(frozen=True, slots=True)

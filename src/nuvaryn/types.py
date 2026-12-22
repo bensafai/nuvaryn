@@ -81,3 +81,9 @@ class CallActuals:
     actual_nanos: UsdNanos | None = None
     ceiling_breached: bool = False
     error: str | None = None
+
+
+def replace_surrogates(text: str) -> str:
+    """TEXT with every unpaired surrogate as `?`. JSON input may hold one (an emoji cut in half),
+    but neither a database driver nor a model request can encode it."""
+    return text.encode("utf-8", "replace").decode()

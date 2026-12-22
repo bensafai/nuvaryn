@@ -139,3 +139,10 @@ def test_normalizer_yields_stable_fields_for_every_recorded_fixture(
     assert first.target_agent is None
     assert first.payload == fixture["payload"]
     assert first.trace_id
+
+
+def test_a_non_ascii_signature_is_invalid_not_an_error(adapter: Adapter) -> None:
+    headers, body = _first(adapter.source)
+    signed = headers | {"X-Hub-Signature-256": "sha256=\u00e9"}
+    with pytest.raises(InvalidSignature):
+        adapter.verifier().verify(signed, body, [SecretStr("s3cret")])

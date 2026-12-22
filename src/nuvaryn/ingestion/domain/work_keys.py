@@ -30,14 +30,16 @@ def placeholders(fmt: str) -> list[str]:
 def render_work_key(fmt: str, fields: Mapping[str, str]) -> str:
     try:
         return fmt.format_map(fields)
-    except (KeyError, IndexError, AttributeError) as exc:
-        raise WorkKeyError(f"work key field missing: {exc}") from exc
+    except (LookupError, AttributeError, ValueError) as exc:
+        raise WorkKeyError(f"work key not renderable: {exc}") from exc
 
 
 def work_key_issues(fmt: str, sources: Iterable[str]) -> list[str]:
     """Problems of a contract format against its bound sources (NVR-A009). Empty when valid."""
     names = placeholders(fmt)
     issues = [f"positional placeholder in {fmt!r}" for n in names if n == "" or n.isdigit()]
+    if any(spec or conv for _, _, spec, conv in string.Formatter().parse(fmt)):
+        issues.append(f"work key {fmt!r} has a format spec or conversion, fields are plain text")
     named = [n for n in names if n and not n.isdigit()]
     for source in sources:
         known = SOURCE_FIELDS.get(source, COMMON_FIELDS)
@@ -49,6 +51,11 @@ def work_key_issues(fmt: str, sources: Iterable[str]) -> list[str]:
 
 def manual_work_key(agent: str, key: str) -> str:
     return f"{agent}:manual/{key}"
+
+
+def manual_delivery_id(agent: str, idempotency_key: str) -> str:
+    """The dedup key of a manual dispatch: one idempotency key counts once per agent."""
+    return f"{agent}:{idempotency_key}"
 
 
 def event_fields(

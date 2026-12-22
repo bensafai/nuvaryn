@@ -198,3 +198,14 @@ async def test_a_read_token_cannot_dispatch_and_nothing_is_stored(api: Api) -> N
     denied = await api.client.post("/api/v1/dispatch", json={"agent": "triage"}, headers=READ)
     assert (denied.status_code, _code(denied)) == (403, "insufficient_scope")
     assert await _rows(api.ledger, s.trigger_events) == []
+
+
+async def test_one_idempotency_key_dispatches_each_agent_once(api: Api) -> None:
+    async def post(agent: str) -> dict[str, Any]:
+        body = {"agent": agent, "idempotency_key": "2026-12-21"}
+        return (await api.client.post("/api/v1/dispatch", json=body, headers=OPS)).json()
+
+    triage, report = await post("triage"), await post("report")
+
+    assert (triage["duplicate"], report["duplicate"]) == (False, False)
+    assert await post("report") == {"event_id": report["event_id"], "duplicate": True}

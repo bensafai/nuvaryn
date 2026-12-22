@@ -1,4 +1,4 @@
-"""Agent registry: loads only `agents.enabled` entries by dotted path.
+"""Agent registry: loads `agents.enabled` entries by dotted path, all entries for a check.
 
 Registrations reference the user's upstream `Agent` as is, never a wrapper.
 """
@@ -71,13 +71,18 @@ def _register(contract: AgentContract) -> AgentRegistration:
 
 
 def load_registry(
-    settings: Settings, provenance: Mapping[str, Provenance] | None = None
+    settings: Settings,
+    provenance: Mapping[str, Provenance] | None = None,
+    *,
+    include_disabled: bool = False,
 ) -> dict[str, AgentRegistration]:
-    """Resolve, override and check every enabled agent. Raises with all issues at once.
-    `provenance` lets override issues name their source."""
+    """Resolve, override and check every enabled agent, with INCLUDE_DISABLED every configured one.
+    Raises with all issues at once. `provenance` lets override issues name their source."""
     issues: list[CheckIssue] = []
     contracts: list[AgentContract] = []
-    for name in settings.agents.enabled:
+    enabled = settings.agents.enabled
+    names = dict.fromkeys([*enabled, *settings.agents.entries]) if include_disabled else enabled
+    for name in names:
         entry = settings.agents.entries[name]
         loaded = _load_contract(name, entry.contract)
         if isinstance(loaded, CheckIssue):
@@ -90,7 +95,7 @@ def load_registry(
         issues += override_issues
         issues += check_contract(loaded, settings)
         contracts.append(loaded)
-    issues += check_enabled(contracts)
+    issues += check_enabled(c for c in contracts if c.name in enabled)
     if issues:
         raise RegistryError(issues)
     return {contract.name: _register(contract) for contract in contracts}

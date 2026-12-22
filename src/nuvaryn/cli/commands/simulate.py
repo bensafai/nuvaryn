@@ -26,7 +26,7 @@ from nuvaryn.cli.main import CliState
 from nuvaryn.ingestion.dispatcher import work_item_rules
 from nuvaryn.runtime.clock import SystemClock
 from nuvaryn.runtime.logging import configure_from_settings
-from nuvaryn.runtime.roles import role_models
+from nuvaryn.runtime.roles import role_embedder, role_models
 from nuvaryn.settings import Settings
 from nuvaryn.testing.clock import ControllableClock
 from nuvaryn.testing.runtime import Runtime, make_fake_model
@@ -115,7 +115,10 @@ async def _simulate(settings: Settings, fixture: dict[str, Any], real_models: bo
                 models = {
                     role: make_fake_model(settings, role=role) for role in settings.models.roles
                 }
-            await Runtime(ledger, clock, settings, registry, models).drain()
+            runtime = Runtime(ledger, clock, settings, registry, models)
+            if real_models:
+                runtime.embedder = role_embedder(settings)
+            await runtime.drain()
             return await _report(ledger, response.json()["event_id"])
         finally:
             await engine.dispose()

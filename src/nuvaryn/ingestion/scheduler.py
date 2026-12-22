@@ -7,6 +7,7 @@ latest due tick is stored, so downtime yields at most one catch-up event per sch
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Sequence
 
@@ -17,6 +18,9 @@ from nuvaryn.ingestion.domain.events import IncomingEvent
 from nuvaryn.ingestion.domain.schedule import delivery_id, latest_due_tick, next_tick
 from nuvaryn.ingestion.ports import EventInbox
 from nuvaryn.orchestration.ports import Clock
+
+_RETRY_US = 5_000_000
+_log = logging.getLogger(__name__)
 
 
 class Scheduler:
@@ -51,9 +55,13 @@ class Scheduler:
         async with anyio.create_task_group() as tg:
             tg.start_soon(_cancel_on, stop, tg.cancel_scope)
             while True:
-                await self.tick_once()
-                now = self._clock.now()
-                wake = min(next_tick(s.cron, s.timezone, now) for s in self._schedules)
+                try:
+                    await self.tick_once()
+                    now = self._clock.now()
+                    wake = min(next_tick(s.cron, s.timezone, now) for s in self._schedules)
+                except Exception:  # e.g. a database restart: dedup makes the repeated pass safe
+                    _log.exception("scheduler pass failed, retrying")
+                    wake = self._clock.now() + _RETRY_US
                 await self._clock.sleep_until(wake)
 
 

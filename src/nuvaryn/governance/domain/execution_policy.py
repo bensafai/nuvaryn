@@ -30,22 +30,30 @@ _RECONCILE: frozenset[ReceiptStatus] = frozenset(
 def after_outcome(
     effect: EffectClass, status: ReceiptStatus, *, attempt_count: int, max_attempts: int
 ) -> NextState:
-    """The execution state after an attempt with `status`. `attempt_count` includes it."""
+    """The execution state after an attempt with `status`. `attempt_count` includes it.
+
+    An ambiguous last send of a reconcilable action stays pending for one reconcile past the limit.
+    That reconcile only reads, and nothing is sent after it without an operator."""
     if status in _RECONCILE and effect != "reconcilable":
         raise ValueError(f"{status} is only possible for reconcilable actions, not {effect}")
     exhausted = attempt_count >= max_attempts
+    past_limit = attempt_count > max_attempts
     match status:
         case "success" | "reconciled_applied":
             return "succeeded"
         case "permanent_failure":
             return "failed"
+        case "reconciled_not_applied" if past_limit:
+            return "reconciliation_required"
         case "retryable_failure" | "reconciled_not_applied":
             return "failed" if exhausted else "pending"
         case "ambiguous" if effect == "unsafe":
             return "reconciliation_required"  # no automatic retry
         case "ambiguous" if effect == "idempotent":
             return "failed" if exhausted else "pending"
-        case "ambiguous" | "reconcile_undetermined":
+        case "ambiguous":
+            return "reconciliation_required" if past_limit else "pending"  # reconciled next
+        case "reconcile_undetermined":
             # reconcilable: the effect may exist, so never `failed` while undetermined
             return "reconciliation_required" if exhausted else "pending"
 

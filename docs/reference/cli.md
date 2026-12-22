@@ -48,7 +48,7 @@ Applied and pending revisions per environment. Exit 5 if framework ones are pend
 
 ## `nvrn make:migration`
 
-Create an empty project migration in migrations/.
+Create an empty project migration in migrations/, or print the unapplied empty one.
 
 | Parameter | Required | Default | Help |
 |---|---|---|---|
@@ -91,7 +91,7 @@ Insert a manual trigger event for AGENT and print its event ID.
 
 ## `nvrn agents:check`
 
-Validate every enabled agent contract. Exit 1 with all issues on any invalid one.
+Validate the contract of every [agents.NAME] entry. Exit 1 with all issues.
 
 | Parameter | Required | Default | Help |
 |---|---|---|---|

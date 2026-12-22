@@ -171,3 +171,38 @@ async def test_migrate_status_and_make_migration_on_postgres(
     status = json.loads(out)
     assert status["framework"]["pending"] == []
     assert status["project"]["pending"] == []
+
+
+def test_make_migration_reuses_an_empty_revision_until_it_is_filled(tmp_path: Path) -> None:
+    first = _cli(tmp_path, "make:migration", "add notes")
+    again = _cli(tmp_path, "make:migration", "add notes")
+    assert (again[0], again[1].splitlines()[-1]) == (0, first[1].splitlines()[-1])
+
+    _add_project_table(tmp_path)
+    code, out, err = _cli(tmp_path, "make:migration", "more")
+    assert code == 0, err
+    assert out.splitlines()[-1] != first[1].splitlines()[-1]
+    assert len(list((tmp_path / "migrations" / "versions").glob("*.py"))) == 2
+
+
+def test_make_migration_never_reuses_an_applied_revision(tmp_path: Path) -> None:
+    _, first, _ = _cli(tmp_path, "make:migration", "add notes")
+    assert _cli(tmp_path, "migrate")[0] == 0
+
+    code, out, err = _cli(tmp_path, "make:migration", "more")
+
+    assert code == 0, err
+    assert out.splitlines()[-1] != first.splitlines()[-1]
+
+
+def test_make_migration_warns_and_creates_when_the_ledger_is_unreachable(tmp_path: Path) -> None:
+    _, first, _ = _cli(tmp_path, "make:migration", "add notes")
+    toml = TOML.replace(
+        "sqlite+aiosqlite:///./var/ledger.db", "postgresql+asyncpg://nobody@127.0.0.1:1/none"
+    )
+
+    code, out, err = _cli(tmp_path, "make:migration", "add notes", toml=toml)
+
+    assert code == 0, err
+    assert out.splitlines()[-1] != first.splitlines()[-1]
+    assert "warning" in err

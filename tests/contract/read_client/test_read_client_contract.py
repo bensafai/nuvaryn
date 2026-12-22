@@ -13,7 +13,7 @@ import pytest
 
 from contract.executor.suite import ctx
 from nuvaryn.adapters.github.executors import GitHubCommentExecutor
-from nuvaryn.adapters.github.read_client import GitHubReadClient, read_clients
+from nuvaryn.adapters.github.read_client import Comment, GitHubReadClient, read_clients
 from nuvaryn.settings import Settings, load_settings
 from nuvaryn.testing.github import FakeGitHub, FakeIssue
 
@@ -106,3 +106,11 @@ async def test_lists_follow_every_page_and_issues_exclude_pull_requests(
     assert len(await client.comments("o/big", 1)) == 130
     # 100 per page: 2 label pages, 3 issue pages, 2 comment pages.
     assert len([p for m, p, _ in github.requests if m == "GET"]) == 7
+
+
+async def test_a_comment_without_a_user_has_an_empty_author(
+    client: GitHubReadClient, github: FakeGitHub
+) -> None:
+    github.comments[("o/r", 1)] = [{"id": 9, "html_url": "u", "user": None}]
+
+    assert await client.comments("o/r", 1) == [Comment(9, "", "", "u")]

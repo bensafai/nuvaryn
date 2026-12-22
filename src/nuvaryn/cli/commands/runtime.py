@@ -6,7 +6,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from functools import partial
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 
 import anyio
 import typer
@@ -17,7 +17,13 @@ from nuvaryn.cli.errors import ExitCode, fail
 from nuvaryn.cli.main import CliState
 from nuvaryn.orchestration.worker import WorkerSingletonHeld
 from nuvaryn.runtime.logging import configure_from_settings
-from nuvaryn.runtime.roles import PendingMigrations, serve_api, serve_scheduler, serve_worker
+from nuvaryn.runtime.roles import (
+    ApiPortInUse,
+    PendingMigrations,
+    serve_api,
+    serve_scheduler,
+    serve_worker,
+)
 from nuvaryn.runtime.signals import on_stop_signals
 from nuvaryn.settings import Settings
 
@@ -31,14 +37,27 @@ async def _serve(role: Role, settings: Settings, root: Path) -> None:
         await role(settings, root, stop)
 
 
+def _sole(exc: BaseException) -> BaseException:
+    """The one error inside nested task-group wrappers, else EXC unchanged."""
+    if not isinstance(exc, BaseExceptionGroup):
+        return exc
+    group = cast("BaseExceptionGroup[BaseException]", exc)
+    return _sole(group.exceptions[0]) if len(group.exceptions) == 1 else group
+
+
 def run_role(role: Role, settings: Settings, root: Path) -> None:
     """Run ROLE until SIGINT, SIGTERM or SIGBREAK, startup errors mapped to exit codes."""
     configure_from_settings(settings)
     try:
-        anyio.run(_serve, role, settings, root)
+        try:
+            anyio.run(_serve, role, settings, root)
+        except BaseExceptionGroup as group:  # task groups wrap even a single startup error
+            raise _sole(group) from None
     except PendingMigrations as exc:
         fail(ExitCode.PENDING_MIGRATIONS, str(exc))
     except WorkerSingletonHeld as exc:
+        fail(ExitCode.CONFLICT, str(exc))
+    except ApiPortInUse as exc:
         fail(ExitCode.CONFLICT, str(exc))
     except RegistryError as exc:
         fail(ExitCode.FAILED, str(exc))

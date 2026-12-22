@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
+from nuvaryn import hooks
 from nuvaryn.adapters.ledger import schema as s
 from nuvaryn.adapters.ledger.repo import SqlLedger
 from nuvaryn.runtime.roles import ledger_engine
@@ -97,3 +99,28 @@ async def test_a_pending_approval_past_its_expiry_lists_and_filters_as_expired(
     assert [r["id"] for r in json.loads(out)] == [lapsed]
     code, out, _ = run_cli(project, "approvals", "show", str(lapsed))
     assert f"approval: {lapsed} (expired)" in out.splitlines()
+
+
+async def test_a_cli_decision_fires_the_project_hook(project: Path) -> None:
+    (first, first_hash), _ = await _two_pending(project)
+    seen = project / "seen.txt"
+    (project / "nvrn_cli_hooks.py").write_text(
+        "from pathlib import Path\n"
+        "from nuvaryn import hooks\n"
+        '@hooks.on("approval_decided")\n'
+        "async def record(event):\n"
+        f"    Path({str(seen)!r}).write_text(event.decision)\n",
+        encoding="utf-8",
+    )
+    with (project / "nuvaryn.toml").open("a", encoding="utf-8") as toml:
+        toml.write('[hooks]\nmodule = "nvrn_cli_hooks"\n')
+    try:
+        code, _, err = run_cli(
+            project, "approvals", "reject", str(first), "--plan-hash", first_hash
+        )
+    finally:
+        hooks.reset()
+        sys.modules.pop("nvrn_cli_hooks", None)
+
+    assert code == 0, err
+    assert seen.read_text(encoding="utf-8") == "rejected"

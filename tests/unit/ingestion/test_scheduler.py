@@ -86,3 +86,27 @@ async def test_serve_wakes_at_the_next_tick_and_stops() -> None:
         stop.set()
 
     assert [e.event_time for e in inbox.events] == [_us(2026, 12, 16, 10), _us(2026, 12, 16, 11)]
+
+
+async def test_a_failing_inbox_delays_the_tick_instead_of_ending_the_loop() -> None:
+    class Flaky(Inbox):
+        failures = 1
+
+        async def store(self, event: IncomingEvent) -> StoreResult:
+            if self.failures:
+                self.failures -= 1
+                raise ConnectionError("database restarting")
+            return await super().store(event)
+
+    inbox, stop = Flaky(), anyio.Event()
+    clock = ControllableClock(_us(2026, 12, 16, 10, 30))
+    with anyio.fail_after(5):
+        async with anyio.create_task_group() as tg:
+            tg.start_soon(Scheduler(inbox, [HOURLY], clock).serve, stop)
+            await anyio.sleep(0.01)
+            assert inbox.events == []
+            await clock.advance(10)  # long before the next tick at 11:00
+            await anyio.sleep(0.01)
+            stop.set()
+
+    assert [e.event_time for e in inbox.events] == [_us(2026, 12, 16, 10)]

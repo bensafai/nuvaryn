@@ -15,7 +15,12 @@ from sqlalchemy import Connection, inspect, text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from nuvaryn.adapters.ledger import schema as s
-from nuvaryn.adapters.ledger.migrations import VERSION_TABLE, head_revision, upgrade_head
+from nuvaryn.adapters.ledger.migrations import (
+    VERSION_TABLE,
+    alembic_config,
+    head_revision,
+    upgrade_head,
+)
 from nuvaryn.adapters.ledger.sqlite import create_sqlite_engine
 
 PG_URL = os.environ.get("NUVARYN_TEST_POSTGRES_URL")
@@ -97,3 +102,10 @@ async def test_partial_indexes_survive_batch_migration_on_sqlite(tmp_path: Path)
     assert set(before) == PARTIAL_INDEXES
     assert after == before
     assert all("WHERE" in sql for sql in after.values())
+
+
+def test_a_percent_sign_in_the_script_path_or_url_is_kept(tmp_path: Path) -> None:
+    cfg = alembic_config("sqlite:///a%20b.db", tmp_path / "a%b")
+
+    assert cfg.get_main_option("script_location") == str(tmp_path / "a%b")
+    assert cfg.get_main_option("sqlalchemy.url") == "sqlite:///a%20b.db"

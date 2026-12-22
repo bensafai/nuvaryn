@@ -29,6 +29,9 @@ A database constraint allows only one run per work item in the states `queued`, 
 
 So three quick events produce at most two runs, never three, and never two at the same time.
 
+With `dispatch.coalescing = false` a queued run takes only the events that arrived before it was
+created. Later ones wait for the follow-up run, even if the first run has not started yet.
+
 ## Cooldown and the daily cap
 
 Two settings stop a busy work item from burning the budget:

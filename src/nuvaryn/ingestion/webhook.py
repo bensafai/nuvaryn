@@ -39,11 +39,13 @@ class GitHubVerifier:
         event = _header(headers, "X-GitHub-Event")
         if not signature.startswith("sha256=") or not delivery or not event:
             raise InvalidSignature
-        given = signature.removeprefix("sha256=")
+        given = signature.removeprefix("sha256=").encode()  # compare_digest refuses non-ASCII str
         # Every secret is compared, so the timing does not reveal which one matched.
         matches = [
             hmac.compare_digest(
-                hmac.new(s.get_secret_value().encode(), raw_body, hashlib.sha256).hexdigest(),
+                hmac.new(s.get_secret_value().encode(), raw_body, hashlib.sha256)
+                .hexdigest()
+                .encode(),
                 given,
             )
             for s in secrets

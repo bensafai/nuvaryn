@@ -87,6 +87,8 @@ venv = ".venv"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers"]
+# A test that runs this long dumps every thread's stack, so a hang in CI can be located.
+faulthandler_timeout = 300
 # Every coroutine test runs under anyio without a marker on each test.
 anyio_mode = "auto"
 markers = [

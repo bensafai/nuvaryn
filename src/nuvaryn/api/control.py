@@ -26,6 +26,7 @@ from nuvaryn.governance.ports import (
 )
 from nuvaryn.governance.service import LedgerApprovalService
 from nuvaryn.ingestion.domain.events import IncomingEvent, Stored
+from nuvaryn.ingestion.domain.work_keys import manual_delivery_id
 from nuvaryn.orchestration.ports import ApprovalRow, Clock
 from nuvaryn.settings.models import Settings
 from nuvaryn.types import LedgerConflict, Micros
@@ -189,7 +190,7 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
         event = IncomingEvent(
             source="manual",
             source_instance="api",
-            delivery_id=body.idempotency_key or uuid.uuid4().hex,
+            delivery_id=manual_delivery_id(body.agent, body.idempotency_key or uuid.uuid4().hex),
             event_type="manual",
             actor=None,
             event_time=now,

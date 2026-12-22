@@ -8,6 +8,7 @@ marker quoted by anyone else never counts as applied.
 
 from __future__ import annotations
 
+import time
 from collections.abc import AsyncIterator, Mapping
 from typing import Any, Self
 
@@ -31,6 +32,7 @@ from nuvaryn.governance.ports import (
 from nuvaryn.settings.models import Settings
 
 REPO = r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+_MAX_WAIT_S = 3600.0  # GitHub's rate limit windows are at most one hour
 MAX_COMMENT = 4000  # well below GitHub's 65536, leaves room for the marker
 
 
@@ -62,6 +64,33 @@ def _names(items: list[dict[str, Any]] | None) -> set[str]:
 class _Unreadable(Exception):
     """A read the executor needs failed, so the external state is unknown."""
 
+    def __init__(self, error: str, retry_after_s: float | None = None) -> None:
+        super().__init__(error)
+        self.retry_after_s = retry_after_s
+
+
+def _unreadable(response: httpx.Response) -> _Unreadable:
+    return _Unreadable(f"github {response.status_code}", _rate_limit_wait(response))
+
+
+def _rate_limit_wait(response: httpx.Response) -> float | None:
+    """Seconds to wait when GitHub refused for a rate limit, None for any other answer.
+
+    Primary and secondary limits both answer 403 or 429. Order and the one-minute default follow
+    docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api.
+    """
+    if response.status_code not in (403, 429):
+        return None
+    headers = response.headers
+    if (after := headers.get("retry-after", "")).isdecimal():
+        return min(float(after), _MAX_WAIT_S)
+    exhausted = headers.get("x-ratelimit-remaining") == "0"
+    if exhausted and (reset := headers.get("x-ratelimit-reset", "")).isdecimal():
+        return min(max(float(reset) - time.time(), 0), _MAX_WAIT_S)
+    if exhausted or response.status_code == 429 or "rate limit" in response.text.lower():
+        return 60
+    return None
+
 
 def _send_result(response: httpx.Response) -> SendResult | None:
     """None on success. 5xx may have applied the write, so it is ambiguous."""
@@ -69,8 +98,8 @@ def _send_result(response: httpx.Response) -> SendResult | None:
     if status < 300:
         return None
     error = f"github {status}: {response.text[:200]}"
-    if status == 429 or (status == 403 and response.headers.get("x-ratelimit-remaining") == "0"):
-        return RetryableFailure(error)
+    if (wait_s := _rate_limit_wait(response)) is not None:
+        return RetryableFailure(error, wait_s)
     if status >= 500:
         return Ambiguous(error)
     return PermanentFailure(error)
@@ -120,12 +149,12 @@ class _GitHubExecutor[P: _Params]:
         if response.status_code == 404:
             return None
         if response.status_code >= 300:
-            raise _Unreadable(f"github {response.status_code}")
+            raise _unreadable(response)
         return response.json()
 
     async def check_preconditions(
         self, params: Mapping[str, object], ctx: ExecutionContext
-    ) -> PreconditionResult:
+    ) -> PreconditionResult | RetryableFailure:
         p = self._parse(params)
         if isinstance(p, str):
             return PreconditionResult(ok=False, reason=p)
@@ -137,8 +166,7 @@ class _GitHubExecutor[P: _Params]:
                 return PreconditionResult(ok=False, reason=f"{p.repo}#{p.number} is closed")
             return await self._more_preconditions(p)
         except _Unreadable as exc:
-            # shortcut: an unreadable read skips the action, retry instead if flaky reads show up.
-            return PreconditionResult(ok=False, reason=f"preconditions unreadable: {exc}")
+            return RetryableFailure(f"preconditions unreadable: {exc}", exc.retry_after_s)
 
     async def _more_preconditions(self, p: P) -> PreconditionResult:
         return PreconditionResult(ok=True)
@@ -153,7 +181,7 @@ class _GitHubExecutor[P: _Params]:
             except httpx.TransportError as exc:
                 raise _Unreadable(repr(exc)) from exc
             if response.status_code >= 300:
-                raise _Unreadable(f"github {response.status_code}")
+                raise _unreadable(response)
             for item in response.json():
                 yield item
             url = response.links.get("next", {}).get("url")
@@ -232,7 +260,9 @@ class GitHubCommentExecutor(_GitHubExecutor[CommentParams]):
         try:
             login = await self._login(p)
             async for comment in self._pages(p, f"/repos/{p.repo}/issues/{p.number}/comments"):
-                if comment["user"]["login"] == login and wanted in comment["body"]:
+                user = comment["user"]  # nullable
+                own = user is not None and user["login"] == login
+                if own and wanted in (comment.get("body") or ""):
                     return Applied(comment["html_url"])
         except _Unreadable as exc:
             return Undetermined(str(exc))

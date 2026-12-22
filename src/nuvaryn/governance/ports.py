@@ -145,7 +145,8 @@ class ClaimedExecution:
     attempt_count: int
     max_attempts: int
     last_status: ReceiptStatus | None  # receipt of the latest attempt
-    orphan_attempt_id: int | None  # latest attempt without a receipt: its outcome is ambiguous
+    orphan_attempt_id: int | None  # latest attempt without a receipt: its outcome is unknown
+    orphan_kind: AttemptKind | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,6 +154,7 @@ class Receipt:
     status: ReceiptStatus
     external_ref: str | None = None
     error: str | None = None
+    retry_after_s: float | None = None  # lower bound for the next attempt, not stored
 
 
 class ExecutionSession(Protocol):
@@ -177,7 +179,8 @@ class ExecutionSession(Protocol):
         next_retry_at: Micros | None,
         now: Micros,
     ) -> None:
-        """Transaction B: the receipt and the transition it causes."""
+        """Transaction B: the receipt and the transition it causes. `failed` also ends every later
+        pending action of the plan as skipped_precondition."""
         ...
 
     async def skip_precondition(self, ref: FencedRef, reason: str, now: Micros) -> None:
@@ -222,6 +225,7 @@ class Success:
 @dataclass(frozen=True, slots=True)
 class RetryableFailure:
     error: str
+    retry_after_s: float | None = None  # wait at least this long, e.g. a rate limit's answer
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,7 +264,7 @@ class ExecutorAdapter[ParamsT](Protocol):
 
     async def check_preconditions(
         self, params: ParamsT, ctx: ExecutionContext
-    ) -> PreconditionResult: ...
+    ) -> PreconditionResult | RetryableFailure: ...  # RetryableFailure: could not be evaluated
     async def send(self, params: ParamsT, ctx: ExecutionContext) -> SendResult: ...
     # Required iff effect_class == "reconcilable"; registration fails otherwise.
     async def reconcile(self, params: ParamsT, ctx: ExecutionContext) -> ReconcileResult: ...

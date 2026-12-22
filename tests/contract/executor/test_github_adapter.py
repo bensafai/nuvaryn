@@ -7,6 +7,8 @@ its body carries a hidden idempotency-key marker that reconcile looks for.
 # pyright: reportUnusedImport=false
 from __future__ import annotations
 
+import time
+
 import httpx
 import pytest
 
@@ -28,6 +30,7 @@ from nuvaryn.governance.ports import (
     Ambiguous,
     Applied,
     PermanentFailure,
+    PreconditionResult,
     RetryableFailure,
     Success,
     Undetermined,
@@ -165,6 +168,7 @@ async def test_preconditions_fail_with_a_reason(
 ) -> None:
     result = await executor(_clients(github)).check_preconditions(params, _ctx())
 
+    assert isinstance(result, PreconditionResult)
     assert not result.ok
     assert reason in (result.reason or "")
 
@@ -182,4 +186,54 @@ async def test_the_label_precondition_reads_every_label_page(github: FakeGitHub)
 
     result = await GitHubLabelExecutor(_clients(github)).check_preconditions(params, _ctx())
 
-    assert result.ok, result.reason
+    assert result == PreconditionResult(ok=True)
+
+
+def _answering(response: httpx.Response) -> dict[str, httpx.AsyncClient]:
+    transport = httpx.MockTransport(lambda _: response)
+    return {"github.com": httpx.AsyncClient(transport=transport, base_url="https://api.github.com")}
+
+
+@pytest.mark.parametrize(
+    ("status", "headers", "message", "wait_s"),
+    [
+        (403, {"retry-after": "90"}, "slow down", 90),
+        (429, {"retry-after": "90"}, "slow down", 90),
+        (403, {}, "You have exceeded a secondary rate limit.", 60),
+        (429, {}, "slow down", 60),
+        (403, {"x-ratelimit-remaining": "0"}, "API rate limit exceeded", 600),
+    ],
+)
+async def test_a_rate_limit_is_retried_after_the_wait_github_asks_for(
+    status: int, headers: dict[str, str], message: str, wait_s: int
+) -> None:
+    if "x-ratelimit-remaining" in headers:
+        headers = headers | {"x-ratelimit-reset": str(int(time.time()) + wait_s)}
+    response = httpx.Response(status, headers=headers, json={"message": message})
+    executor = GitHubLabelExecutor(_answering(response))
+
+    for result in (
+        await executor.send(LABELS, _ctx()),
+        await executor.check_preconditions(LABELS, _ctx()),
+    ):
+        assert isinstance(result, RetryableFailure)
+        assert result.retry_after_s == pytest.approx(wait_s, abs=5)  # pyright: ignore[reportUnknownMemberType]
+
+
+async def test_an_unreadable_precondition_is_retryable_and_skips_nothing(
+    github: FakeGitHub,
+) -> None:
+    github.statuses.append(502)
+
+    result = await GitHubLabelExecutor(_clients(github)).check_preconditions(LABELS, _ctx())
+
+    assert isinstance(result, RetryableFailure)
+    assert "502" in result.error
+
+
+async def test_reconcile_skips_a_comment_without_a_user(github: FakeGitHub) -> None:
+    comment = GitHubCommentExecutor(_clients(github))
+    github.comments[("o/r", 1)] = [{"id": 9, "body": None, "html_url": "u", "user": None}]
+    await comment.send(COMMENT, _ctx("a" * 32))
+
+    assert isinstance(await comment.reconcile(COMMENT, _ctx("a" * 32)), Applied)

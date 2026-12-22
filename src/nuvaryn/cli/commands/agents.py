@@ -19,17 +19,17 @@ def check(
         bool, typer.Option("--schema", help="Print the contract JSON Schema.")
     ] = False,
 ) -> None:
-    """Validate every enabled agent contract. Exit 1 with all issues on any invalid one."""
+    """Validate the contract of every [agents.NAME] entry. Exit 1 with all issues."""
     if schema:
         typer.echo(json.dumps(contract_json_schema(), indent=2))
         return
     state: CliState = ctx.obj
     loaded = state.load()
     try:
-        registry = load_registry(loaded.settings, loaded.provenance)
+        registry = load_registry(loaded.settings, loaded.provenance, include_disabled=True)
     except RegistryError as exc:
         fail(ExitCode.FAILED, str(exc))
     if state.json:
         typer.echo(json.dumps({"agents": sorted(registry)}))
     else:
-        typer.echo("\n".join(f"{name}: ok" for name in registry) or "no enabled agents")
+        typer.echo("\n".join(f"{name}: ok" for name in registry) or "no configured agents")

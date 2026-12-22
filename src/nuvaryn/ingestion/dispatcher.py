@@ -64,7 +64,6 @@ class DispatchPolicy:
     """The dispatch rules from settings."""
 
     rules: WorkItemRules = field(default_factory=WorkItemRules)
-    coalescing: bool = True
     self_event_drop: bool = True
     bot_identities: Mapping[str, Collection[str]] = field(default_factory=dict[str, list[str]])
     budget_timezone: str = "UTC"
@@ -75,7 +74,6 @@ class DispatchPolicy:
         d = settings.dispatch
         return cls(
             rules=work_item_rules(settings),
-            coalescing=d.coalescing,
             self_event_drop=settings.ingestion.self_event_drop,
             bot_identities=settings.ingestion.bot_identities,
             budget_timezone=settings.budget.timezone,
@@ -88,6 +86,7 @@ def work_item_rules(settings: Settings) -> WorkItemRules:
     return WorkItemRules(
         cooldown_us=d.cooldown_s * 1_000_000 if d.cooldown_enabled else 0,
         daily_cap=d.daily_run_cap if d.cap_enabled else None,
+        coalescing=d.coalescing,
     )
 
 
@@ -205,7 +204,7 @@ class Dispatcher:
             decision = agent_decision(
                 active.state if active else None,
                 capped=is_capped(state, today, rules),
-                coalescing=self._policy.coalescing,
+                coalescing=rules.coalescing,
             )
             run_id = active.id if active and decision.joins_run else None
             admission = admit(state, today, now, rules)
@@ -221,6 +220,7 @@ class Dispatcher:
                         not_before=admission.not_before,
                         trace_id=event.trace_id,
                         actor=self._actor,
+                        input_version=None if rules.coalescing else version,
                     )
                 )
                 if run_id is None:  # a concurrent creator won: re-evaluate as step 4

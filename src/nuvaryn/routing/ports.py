@@ -18,7 +18,7 @@ from nuvaryn.types import CallActuals, FencedRef, NewCallRecord
 
 class MeteringSink(Protocol):
     async def open(self, rec: NewCallRecord) -> int: ...  # raises BudgetExceeded, StaleFencingToken
-    async def close(self, call_id: int, actual: CallActuals) -> None: ...
+    async def close(self, call_id: int, actual: CallActuals) -> None: ...  # StaleFencingToken
 
 
 @dataclass

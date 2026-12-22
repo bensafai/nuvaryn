@@ -13,7 +13,7 @@ from importlib.metadata import distribution, version
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlparse
-from urllib.request import url2pathname
+from urllib.request import url2pathname  # pyright: ignore[reportDeprecated]  # see uv_source
 
 import typer
 
@@ -67,7 +67,10 @@ def uv_source(direct_url: str | None) -> str:
     if "dir_info" not in record:
         return ""
     # A JSON string is a valid TOML basic string, so json.dumps quotes and escapes the path.
-    path = json.dumps(url2pathname(urlparse(str(record["url"])).path))
+    # On Windows type stubs resolve url2pathname to the deprecated nturl2path. The public
+    # urllib function is not deprecated, and Path.from_uri needs Python 3.13.
+    local = url2pathname(urlparse(str(record["url"])).path)  # pyright: ignore[reportDeprecated]
+    path = json.dumps(local)
     editable = str(bool(record["dir_info"].get("editable"))).lower()
     return f"\n[tool.uv.sources]\nnuvaryn = {{ path = {path}, editable = {editable} }}\n"
 

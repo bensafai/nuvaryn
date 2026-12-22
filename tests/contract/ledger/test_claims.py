@@ -42,6 +42,13 @@ async def _day(ledger: SqlLedger) -> tuple[int, int]:
     return (0, 0) if row is None else (row.spent_nanos, row.reserved_nanos)
 
 
+async def _spend(ledger: SqlLedger, nanos: int) -> None:
+    async with ledger.transaction() as session:
+        await session.connection.execute(
+            s.budget_days.insert().values(day=DAY, spent_nanos=nanos, reserved_nanos=0)
+        )
+
+
 def _record(ref: FencedRef, reservation_id: int, worst: int) -> NewCallRecord:
     return NewCallRecord(
         run=ref,
@@ -95,7 +102,8 @@ async def test_nothing_when_no_run_is_claimable(ledger: SqlLedger) -> None:
 
 
 async def test_refused_reservation_blocks_the_run(ledger: SqlLedger) -> None:
-    run_id = await queue_run(ledger, "a", worst=140)
+    await _spend(ledger, 50)
+    run_id = await queue_run(ledger, "a", worst=60)
 
     assert await _claim(ledger, cap=100) == Blocked(run_id)
 
@@ -103,14 +111,15 @@ async def test_refused_reservation_blocks_the_run(ledger: SqlLedger) -> None:
     async with ledger.engine.connect() as conn:
         row = (await conn.execute(select(r.c.state, r.c.blocked_day, r.c.attempt_count))).one()
     assert tuple(row) == ("budget_blocked", DAY, 0)
-    assert await _day(ledger) == (0, 0)
+    assert await _day(ledger) == (50, 0)
     assert await _scalar(ledger, select(func.count()).select_from(s.budget_reservations)) == 0
 
 
 async def test_blocked_run_is_claimed_once_budget_frees_with_both_transitions(
     ledger: SqlLedger,
 ) -> None:
-    run_id = await queue_run(ledger, "a", worst=140)
+    await _spend(ledger, 50)
+    run_id = await queue_run(ledger, "a", worst=60)
     await _claim(ledger, cap=100)
     assert await _claim(ledger, cap=100) == Blocked(run_id)  # refused retry writes nothing
 
@@ -129,11 +138,39 @@ async def test_blocked_run_is_claimed_once_budget_frees_with_both_transitions(
 
 
 async def test_claim_order_is_strict_fifo(ledger: SqlLedger) -> None:
-    big = await queue_run(ledger, "big", worst=140)
+    await _spend(ledger, 50)
+    big = await queue_run(ledger, "big", worst=60)
     await queue_run(ledger, "small", worst=10)
 
     assert await _claim(ledger, cap=100) == Blocked(big)
     assert await _claim(ledger, cap=100) == Blocked(big)  # the smaller later run is not claimed
+
+
+async def test_a_run_no_budget_day_can_admit_fails_and_frees_the_queue(ledger: SqlLedger) -> None:
+    big = await queue_run(ledger, "big", worst=140)
+    small = await queue_run(ledger, "small", worst=10)
+
+    assert await _claim(ledger, cap=100) == LostRun(big, "worst_case_exceeds_daily_cap")
+    claimed = await _claim(ledger, cap=100)
+    assert isinstance(claimed, Claimed)
+    assert claimed.run.id == small
+
+    r = s.runs
+    async with ledger.engine.connect() as conn:
+        row = (await conn.execute(select(r.c.state, r.c.failure_reason).where(r.c.id == big))).one()
+    assert tuple(row) == ("failed_limit", "worst_case_exceeds_daily_cap")
+    async with ledger.transaction() as session:
+        assert await session.catch_up_runs(10) == []  # its input counts as processed
+
+
+async def test_a_blocked_run_fails_once_the_cap_drops_below_its_worst_case(
+    ledger: SqlLedger,
+) -> None:
+    await _spend(ledger, 50)
+    run_id = await queue_run(ledger, "a", worst=60)
+    assert await _claim(ledger, cap=100) == Blocked(run_id)
+
+    assert await _claim(ledger, cap=55) == LostRun(run_id, "worst_case_exceeds_daily_cap")
 
 
 async def test_reservation_rolls_back_with_the_claim_transaction(ledger: SqlLedger) -> None:
@@ -215,6 +252,27 @@ async def test_closing_a_closed_record_conflicts(ledger: SqlLedger) -> None:
             await session.close_call_record(call, CallActuals(actual_nanos=1))
 
 
+async def test_a_stale_holder_cannot_close_its_call_record(ledger: SqlLedger) -> None:
+    await queue_run(ledger, "a", worst=100)
+    c = await _claim(ledger, cap=1_000)
+    assert isinstance(c, Claimed)
+    ref = FencedRef(c.run.id, c.fencing_token)
+    async with ledger.transaction() as session:
+        call = await session.open_call_record(ref, _record(ref, c.reservation_id, 60))
+    async with ledger.transaction() as session:
+        await session.recover_expired_runs(T0 + LEASE + 1, 10)
+    assert isinstance(await _claim(ledger, cap=1_000), Claimed)  # running again, newer token
+
+    with pytest.raises(StaleFencingToken):
+        async with ledger.transaction() as session:
+            await session.close_call_record(call, CallActuals(actual_nanos=1))
+
+    c_ = s.call_records.c
+    async with ledger.engine.connect() as conn:
+        row = (await conn.execute(select(c_.state, c_.actual_nanos).where(c_.id == call))).one()
+    assert tuple(row) == ("open", None)
+
+
 async def test_lost_attempt_settles_actual_plus_open_worst_case_and_requeues(
     ledger: SqlLedger,
 ) -> None:
@@ -270,6 +328,20 @@ async def test_lost_last_attempt_fails_as_attempts_exhausted(ledger: SqlLedger) 
         row = (await conn.execute(select(r.c.state, r.c.failure_reason))).one()
     assert tuple(row) == ("failed", "attempts_exhausted")
     assert await _day(ledger) == (0, 0)
+    async with ledger.transaction() as session:
+        assert await session.catch_up_runs(10) == []  # no fresh attempts for the same input
+
+
+async def test_an_event_after_the_lost_input_still_gets_a_run(ledger: SqlLedger) -> None:
+    await queue_run(ledger, "a", worst=100, max_attempts=1)
+    c = await _claim(ledger, cap=1_000)
+    assert isinstance(c, Claimed)
+    async with ledger.transaction() as session:
+        await session.bump_pending_version(c.run.work_item_id)
+        await session.recover_expired_runs(T0 + LEASE + 1, 10)
+
+    async with ledger.transaction() as session:
+        assert len(await session.catch_up_runs(10)) == 1
 
 
 async def test_unexpired_lease_is_not_recovered(ledger: SqlLedger) -> None:

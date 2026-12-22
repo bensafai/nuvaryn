@@ -42,6 +42,7 @@ with on_stop_signals(stop.set):
 
 
 def test_sigint_to_the_group_stops_the_child_once_without_a_traceback(tmp_path: Path) -> None:
+    assert sys.platform != "win32"  # narrows os.killpg for the type checker
     (tmp_path / "child.py").write_text(textwrap.dedent(CHILD))
     (tmp_path / "supervisor.py").write_text(textwrap.dedent(SUPERVISOR))
     proc = subprocess.Popen(  # noqa: S603  # fixed argv: this interpreter and the scripts above

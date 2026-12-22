@@ -167,3 +167,24 @@ async def test_retention_keeps_plans_under_a_pending_approval_or_an_open_executi
     assert cleared == [True, False, False]  # only the noop plan holds nothing
     assert first.plans == 1
     assert second.plans == 0  # idempotent
+
+
+async def test_a_failed_action_ends_every_later_one(
+    ledger: SqlLedger, contract_clock: ControllableClock
+) -> None:
+    await _approved(ledger, contract_clock)
+    first = await _claim(ledger)
+    assert first is not None
+
+    async with ledger.transaction() as session:
+        attempt_id, _ = await session.begin_attempt(first.ref, "send", T0)
+        receipt = Receipt("permanent_failure", error="gone")
+        await session.finish_attempt(first.ref, attempt_id, receipt, "failed", None, T0)
+
+    x = s.executions
+    async with ledger.engine.connect() as conn:
+        rows = await conn.execute(select(x.c.state, x.c.outcome_reason).order_by(x.c.action_index))
+        assert [tuple(r) for r in rows] == [
+            ("failed", "gone"),
+            ("skipped_precondition", "earlier action failed"),
+        ]

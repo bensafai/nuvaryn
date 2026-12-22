@@ -4,6 +4,7 @@ coalescing follow-up and catch-up."""
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,7 @@ pytestmark = pytest.mark.anyio
 T0 = 1_800_000_000_000_000
 S = 1_000_000
 RULES = WorkItemRules(cooldown_us=300 * S, daily_cap=2)
+NO_COALESCING = replace(RULES, coalescing=False)
 
 
 def _contract() -> AgentContract:
@@ -247,7 +249,7 @@ async def test_disabled_coalescing_waits_for_the_follow_up(h: Harness) -> None:
     await h.dispatch()
     await h.event()
 
-    await h.dispatch(policy=DispatchPolicy(rules=RULES, coalescing=False))
+    await h.dispatch(policy=DispatchPolicy(rules=NO_COALESCING))
 
     agents = await h.rows(s.trigger_event_agents)
     assert (agents[-1]["outcome"], agents[-1]["run_id"]) == ("coalesced", None)
@@ -337,3 +339,26 @@ async def test_the_catch_up_run_receives_the_capped_events(h: Harness) -> None:
     claimed = await h.claim()
 
     assert [e.id for e in claimed.inputs] == capped
+
+
+async def test_without_coalescing_a_run_takes_only_the_events_before_its_creation(
+    h: Harness,
+) -> None:
+    h.ledger = SqlLedger(h.ledger.engine, h.clock, work_item_rules=NO_COALESCING)
+    policy = DispatchPolicy(rules=NO_COALESCING)
+    await h.event()
+    await h.dispatch(policy=policy)
+    await h.event()  # while the first run is still queued
+    await h.dispatch(policy=policy)
+
+    first = await h.claim()
+    assert [len(first.inputs), first.run.input_version] == [1, 1]
+    follow_up = await h.finish(first)
+    assert follow_up is not None
+    await h.event()  # while the follow-up is still queued
+    await h.dispatch(policy=policy)
+    await h.clock.advance(300)
+
+    second = await h.claim()
+    assert second.run.id == follow_up
+    assert [len(second.inputs), second.run.input_version] == [1, 2]

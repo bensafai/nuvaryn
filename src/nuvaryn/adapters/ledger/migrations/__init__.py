@@ -5,6 +5,7 @@ Version table `nuvaryn_alembic_version`, so a project's own `alembic_version` ne
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 from alembic import command
@@ -20,9 +21,10 @@ SCRIPT_LOCATION = Path(__file__).parent
 
 def alembic_config(url: str | None = None, script_location: Path = SCRIPT_LOCATION) -> Config:
     cfg = Config()
-    cfg.set_main_option("script_location", str(script_location))
+    # ConfigParser reads a single % as interpolation
+    cfg.set_main_option("script_location", str(script_location).replace("%", "%%"))
     if url is not None:
-        cfg.set_main_option("sqlalchemy.url", url)
+        cfg.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     return cfg
 
 
@@ -100,6 +102,31 @@ def scaffold_project_migrations(directory: Path) -> None:
     mako = directory / "script.py.mako"
     if not mako.exists():
         mako.write_text((SCRIPT_LOCATION / "script.py.mako").read_text(encoding="utf-8"))
+
+
+def empty_head(directory: Path) -> Script | None:
+    """The project's head revision when its upgrade and downgrade are still empty."""
+    if not (directory / "env.py").is_file():
+        return None
+    scripts = ScriptDirectory.from_config(alembic_config(script_location=directory))
+    if len(heads := scripts.get_heads()) != 1:
+        return None
+    script = scripts.get_revision(heads[0])
+    return script if _is_empty(Path(script.path)) else None
+
+
+def _is_empty(path: Path) -> bool:
+    bodies = {
+        node.name: node.body
+        for node in ast.parse(path.read_text(encoding="utf-8")).body
+        if isinstance(node, ast.FunctionDef)
+    }
+    return all(
+        isinstance(line, ast.Pass)
+        or (isinstance(line, ast.Expr) and isinstance(line.value, ast.Constant))  # docstring
+        for name in ("upgrade", "downgrade")
+        for line in bodies.get(name, [])
+    )
 
 
 def make_project_revision(directory: Path, message: str) -> Path:

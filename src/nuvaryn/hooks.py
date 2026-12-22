@@ -119,7 +119,8 @@ def on(name: HookName) -> Callable[[Handler], Handler]:
 
 
 def configure(module: str | None, *, timeout_s: float) -> None:
-    """At worker and API start: set the timeout, import the project's hook module once."""
+    """At worker and API start and before a CLI decision: set the timeout, import the project's
+    hook module once."""
     global _timeout_s
     _timeout_s = timeout_s
     if module:

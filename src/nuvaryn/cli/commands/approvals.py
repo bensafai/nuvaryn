@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal
 import anyio
 import typer
 
+from nuvaryn import hooks
 from nuvaryn.adapters.ledger.repo import SqlLedger
 from nuvaryn.agents.registry import RegistryError, load_registry
 from nuvaryn.cli.errors import ExitCode, fail
@@ -161,6 +162,8 @@ def _decide(
                 name: {a.type: a.effect_class for a in reg.contract.actions}
                 for name, reg in registry.items()
             }
+        # this process decides, so it also fires `approval_decided`
+        hooks.configure(settings.hooks.module, timeout_s=settings.hooks.timeout_s)
         view = await service(ledger, settings, classes).decide(
             approval_id, decision, plan_hash, decider(settings), reason
         )

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import contextlib
+import errno
+import logging
 import os
 import socket
 import uuid
@@ -67,6 +69,18 @@ def ledger_engine(settings: Settings, root: Path) -> AsyncEngine:
         url = make_url(settings.database.url).set(database=str(path))
         return create_sqlite_engine(url.render_as_string(hide_password=False))
     return create_postgres_engine(settings.database.url, settings.database.password)
+
+
+_log = logging.getLogger(__name__)
+_DEV_PORTS = 10  # `nvrn dev` tries api.port and the next nine
+_IN_USE = {errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", errno.EADDRINUSE)}
+
+
+class ApiPortInUse(RuntimeError):
+    """Other processes listen on `api.host` at every port tried. The CLI exits 6."""
+
+    def __init__(self, host: str, ports: str) -> None:
+        super().__init__(f"{host}:{ports} already in use: stop the other process or set api.port")
 
 
 class PendingMigrations(RuntimeError):
@@ -203,9 +217,47 @@ class _EmbeddedServer(uvicorn.Server):
         yield
 
 
-async def _serve_api(server: uvicorn.Server, stop: anyio.Event) -> None:
+def _listen(host: str, port: int) -> socket.socket | None:
+    """A socket bound to HOST:PORT for uvicorn, None when another process holds the port."""
+    sock = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET)
+    if os.name == "posix":  # on Windows the option lets a second process share a bound port
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind((host, port))
+    except OSError as exc:
+        sock.close()
+        if exc.errno in _IN_USE:
+            return None
+        raise
+    return sock
+
+
+def _bind(host: str, port: int, *, tries: int = 1) -> socket.socket:
+    """Bind before any task starts, so a taken port ends the process before the worker runs.
+
+    With TRIES above one the next free port is taken instead, for local development.
+    """
+    last = min(port + tries, 65536) - 1
+    shown = f"[{host}]" if ":" in host else host
+    for candidate in range(port, last + 1):
+        if (sock := _listen(host, candidate)) is not None:
+            if candidate == port:
+                _log.info("API listening on http://%s:%d", shown, candidate)
+            else:
+                _log.warning(
+                    "%s:%d is in use, the API listens on http://%s:%d instead",
+                    shown,
+                    port,
+                    shown,
+                    candidate,
+                )
+            return sock
+    raise ApiPortInUse(shown, str(port) if last == port else f"{port}-{last}")
+
+
+async def _serve_api(server: uvicorn.Server, sock: socket.socket, stop: anyio.Event) -> None:
     async with anyio.create_task_group() as tg:
-        tg.start_soon(server.serve)
+        tg.start_soon(server.serve, [sock])
         await stop.wait()
         server.should_exit = True
 
@@ -315,7 +367,9 @@ def _api(settings: Settings, ledger: SqlLedger, clock: SystemClock) -> uvicorn.S
 async def serve_api(settings: Settings, root: Path, stop: anyio.Event) -> None:
     """`nvrn serve`: the HTTP API only."""
     async with _ledger(settings, root) as ledger:
-        await _serve_api(_api(settings, ledger, SystemClock()), stop)
+        server = _api(settings, ledger, SystemClock())
+        with _bind(settings.api.host, settings.api.port) as sock:
+            await _serve_api(server, sock, stop)
 
 
 async def serve_worker(
@@ -339,7 +393,9 @@ async def serve_dev(
     async with _ledger(settings, root) as ledger:
         clock = SystemClock()
         worker = _worker(settings, ledger, clock, "dev", stand_in=stand_in)
-        async with anyio.create_task_group() as tg:
-            tg.start_soon(_serve_api, _api(settings, ledger, clock), stop)
-            tg.start_soon(_scheduler(settings, ledger, clock).serve, stop)
-            await worker.serve(stop)
+        server = _api(settings, ledger, clock)
+        with _bind(settings.api.host, settings.api.port, tries=_DEV_PORTS) as sock:
+            async with anyio.create_task_group() as tg:
+                await tg.start(worker.serve, stop)
+                tg.start_soon(_serve_api, server, sock, stop)
+                tg.start_soon(_scheduler(settings, ledger, clock).serve, stop)

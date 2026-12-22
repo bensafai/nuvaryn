@@ -33,7 +33,8 @@ similar issues, fetch a file. Writing happens later, in an executor, after appro
 
 ## Checks before anything runs
 
-`nvrn agents:check` and every worker start validate all enabled contracts and report every problem
+`nvrn agents:check` validates the contract of every `[agents.<name>]` entry, enabled or not, and
+every worker start validates the enabled ones. Both report every problem
 at once, each with a code:
 
 | Code | What it catches |

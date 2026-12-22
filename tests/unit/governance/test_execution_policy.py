@@ -23,7 +23,7 @@ for effect in EFFECT_CLASSES:
     TABLE[effect, "permanent_failure"] = ("failed", "failed")
     TABLE[effect, "retryable_failure"] = ("pending", "failed")
 TABLE["idempotent", "ambiguous"] = ("pending", "failed")
-TABLE["reconcilable", "ambiguous"] = ("pending", "reconciliation_required")
+TABLE["reconcilable", "ambiguous"] = ("pending", "pending")  # one reconcile past the limit
 TABLE["unsafe", "ambiguous"] = ("reconciliation_required", "reconciliation_required")
 TABLE["reconcilable", "reconciled_applied"] = ("succeeded", "succeeded")
 TABLE["reconcilable", "reconciled_not_applied"] = ("pending", "failed")
@@ -38,6 +38,23 @@ def test_outcome_table(effect: EffectClass, status: ReceiptStatus) -> None:
     assert after_outcome(effect, status, attempt_count=LIMIT, max_attempts=LIMIT) == at_limit
 
 
+@pytest.mark.parametrize(
+    ("status", "state"),
+    [
+        ("reconciled_applied", "succeeded"),
+        ("reconciled_not_applied", "reconciliation_required"),
+        ("reconcile_undetermined", "reconciliation_required"),
+        ("ambiguous", "reconciliation_required"),  # a send the operator allowed past the limit
+    ],
+)
+def test_the_reconcile_past_the_limit_never_leads_to_another_send(
+    status: ReceiptStatus, state: str
+) -> None:
+    assert (
+        after_outcome("reconcilable", status, attempt_count=LIMIT + 1, max_attempts=LIMIT) == state
+    )
+
+
 def test_reconciliation_required_only_for_unsafe_or_undetermined_reconcilable() -> None:
     required = {
         (effect, status)
@@ -47,13 +64,14 @@ def test_reconciliation_required_only_for_unsafe_or_undetermined_reconcilable() 
         and "reconciliation_required"
         in (
             after_outcome(effect, status, attempt_count=n, max_attempts=LIMIT)
-            for n in (BELOW, LIMIT)
+            for n in (BELOW, LIMIT, LIMIT + 1)
         )
     }
 
     assert required == {
         ("unsafe", "ambiguous"),
         ("reconcilable", "ambiguous"),
+        ("reconcilable", "reconciled_not_applied"),
         ("reconcilable", "reconcile_undetermined"),
     }
 

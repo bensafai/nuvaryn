@@ -110,6 +110,8 @@ stateDiagram-v2
     queued --> running: claimed, budget reserved
     queued --> budget_blocked: no budget left today
     budget_blocked --> running: next budget day
+    queued --> failed_limit: worst case above the daily cap
+    budget_blocked --> failed_limit: cap lowered below the worst case
     running --> proposed: plan with actions
     running --> completed_noop: empty plan
     running --> failed: error or attempts exhausted

@@ -77,6 +77,9 @@ class RunLoop:
             claimed = await session.claim_next_run(
                 self._worker, now, now + self._lease, budget_day(now, self._timezone), self._cap
             )
+        if isinstance(claimed, LostRun):
+            await hooks.fire_all(_failed_events([claimed], "failed_limit"))
+            return claimed.run_id
         if not isinstance(claimed, Claimed):
             return None
         ref = FencedRef(claimed.run.id, claimed.fencing_token)
@@ -133,19 +136,28 @@ class RunLoop:
             await hooks.fire_all(_failed_events([lost]))
 
     async def _renew(self, ref: FencedRef, scope: CancelScope) -> None:
-        """Heartbeat lease renewal. A lost claim cancels the running attempt."""
+        """Heartbeat lease renewal. A lost claim cancels the running attempt. A failing ledger is
+        retried until the lease has expired, so a short outage does not cost the attempt."""
+        expires_at = self._clock.now() + self._lease
         while True:
             await self._clock.sleep_until(self._clock.now() + self._heartbeat)
+            until = self._clock.now() + self._lease
             try:
                 async with self._ledger.transaction() as session:
-                    await session.heartbeat_run(ref, self._clock.now() + self._lease)
+                    await session.heartbeat_run(ref, until)
+                expires_at = until
             except StaleFencingToken:
                 scope.cancel()
                 return
+            except Exception:
+                _log.warning("run %s: heartbeat failed", ref.id, exc_info=True)
+                if self._clock.now() >= expires_at:
+                    scope.cancel()
+                    return
 
 
-def _failed_events(lost: Sequence[LostRun]) -> list[hooks.HookEvent]:
-    return [hooks.RunFailed(x.run_id, "failed", x.failure_reason) for x in lost if x.failure_reason]
+def _failed_events(lost: Sequence[LostRun], state: str = "failed") -> list[hooks.HookEvent]:
+    return [hooks.RunFailed(x.run_id, state, x.failure_reason) for x in lost if x.failure_reason]
 
 
 def _hook_events(run_id: int, result: RunResult, effects: RunEndEffects) -> list[hooks.HookEvent]:

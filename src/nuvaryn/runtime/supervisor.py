@@ -7,6 +7,8 @@ gets its shutdown grace period to release leases before it is killed.
 
 from __future__ import annotations
 
+import contextlib
+import os
 import subprocess
 import sys
 import threading
@@ -16,11 +18,14 @@ SKIPPED = {".venv", ".git", "__pycache__", "var", "node_modules"}
 
 
 def snapshot(root: Path) -> dict[Path, int]:
-    return {
-        path: path.stat().st_mtime_ns
-        for path in root.rglob("*.py")
-        if not SKIPPED.intersection(path.relative_to(root).parts)
-    }
+    """Modification time per `.py` file. What vanishes during the scan is left out."""
+    seen: dict[Path, int] = {}
+    for folder, dirs, files in os.walk(root):  # ignores folders it can no longer list
+        dirs[:] = [d for d in dirs if d not in SKIPPED]
+        for path in (Path(folder, name) for name in files if name.endswith(".py")):
+            with contextlib.suppress(FileNotFoundError):
+                seen[path] = path.stat().st_mtime_ns
+    return seen
 
 
 def supervise(

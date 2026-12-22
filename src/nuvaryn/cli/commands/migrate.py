@@ -8,11 +8,14 @@ from typing import Annotated, Any
 
 import anyio
 import typer
+from alembic.util.exc import CommandError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from nuvaryn.adapters.ledger.migrations import (
     PROJECT_DIR,
     PROJECT_VERSION_TABLE,
+    empty_head,
     make_project_revision,
     revision_status,
     upgrade_head,
@@ -88,7 +91,20 @@ def migrate_status(ctx: typer.Context) -> None:
 
 
 def make_migration(ctx: typer.Context, message: str) -> None:
-    """Create an empty project migration in migrations/."""
+    """Create an empty project migration in migrations/, or print the unapplied empty one."""
     state: CliState = ctx.obj
-    path = make_project_revision(state.root.resolve() / PROJECT_DIR, message)
-    typer.echo(str(path))
+    root = state.root.resolve()
+    if (head := empty_head(root / PROJECT_DIR)) is not None:
+        try:
+            pending = anyio.run(_status, state.load().settings, root)["project"]["pending"]
+        except (SQLAlchemyError, OSError, CommandError) as exc:
+            typer.echo(
+                f"warning: cannot tell whether {head.revision} is applied, "
+                f"creating a new revision: {type(exc).__name__}: {exc}",
+                err=True,
+            )
+        else:
+            if head.revision in pending:
+                typer.echo(str(Path(head.path)))
+                return
+    typer.echo(str(make_project_revision(root / PROJECT_DIR, message)))

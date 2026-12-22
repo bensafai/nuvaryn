@@ -69,8 +69,10 @@ async def test_open_work_survives_a_restart_and_proceeds(project: Path) -> None:
     assert await _loop(ledger, clock, project, executors).run_once() == mail_id
     pending_id, pending_hash = await _propose(ledger, "b")
     await _queue(ledger, _contract(), "d")
+    cap = 1_000_000_000  # the run's worst case: it fits an unused day, not this one
     async with ledger.transaction() as session:
-        blocked = await session.claim_next_run("w-1", T0, LEASE, DAY, 1)
+        await session.connection.execute(s.budget_days.update().values(spent_nanos=1))
+        blocked = await session.claim_next_run("w-1", T0, LEASE, DAY, cap)
     assert isinstance(blocked, Blocked)
     queued_id = await _queue(ledger, _contract(), "c")
     await engine.dispose()

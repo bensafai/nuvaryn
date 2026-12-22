@@ -7,7 +7,15 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal, cast
 from zoneinfo import ZoneInfo
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 
@@ -134,6 +142,13 @@ class DispatchSettings(_Section):
 
 class WebhookSourceSettings(_Section):
     secrets: list[SecretStr] = Field(min_length=1, max_length=2)  # overlap window
+
+    @field_validator("secrets")
+    @classmethod
+    def _not_blank(cls, secrets: list[SecretStr]) -> list[SecretStr]:
+        if not all(s.get_secret_value().strip() for s in secrets):
+            raise ValueError("a blank secret lets anyone sign webhooks")
+        return secrets
 
 
 class IngestionSettings(_Section):

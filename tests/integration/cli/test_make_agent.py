@@ -14,6 +14,7 @@ from typer.testing import CliRunner
 from nuvaryn.agents.checks import check_contract
 from nuvaryn.agents.contract import AgentContract
 from nuvaryn.cli.main import app
+from nuvaryn.governance.ports import PreconditionResult
 from nuvaryn.settings import Settings
 
 FILES = [
@@ -168,3 +169,12 @@ def test_a_name_that_collides_with_an_agent_module_is_refused(root: Path) -> Non
     assert code == 2
     assert "app/agents/hello.py" in err
     assert not (root / "app" / "agents" / "hello").exists()
+
+
+async def test_scaffolded_executor_follows_the_executor_interface(root: Path) -> None:
+    _make(root, "support")
+    module = importlib.import_module("app.agents.support.executor")
+
+    check = await module.ExampleExecutor().check_preconditions({}, None)
+
+    assert check == PreconditionResult(ok=True)

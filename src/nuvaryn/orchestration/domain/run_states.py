@@ -22,6 +22,8 @@ OUTPUT_VALIDATION = "output_validation"
 CEILING_UNENFORCEABLE = "ceiling_unenforceable"
 METERING_REFUSED = "metering_refused"
 UNHANDLED_ERROR = "unhandled_error"
+AGENT_NOT_ENABLED = "agent_not_enabled"
+WORST_CASE_OVER_CAP = "worst_case_exceeds_daily_cap"
 
 
 def usage_limit_reason(limit: str) -> str:
@@ -61,6 +63,14 @@ def claim(run: RunSnapshot, *, reserved: bool) -> RunSnapshot:
         attempt_count=run.attempt_count + 1,
         fencing_token=run.fencing_token + 1,
     )
+
+
+def refuse(run: RunSnapshot) -> RunSnapshot:
+    """queued|budget_blocked → failed_limit: the worst case is above the whole daily cap, so no
+    budget day can admit the run, and waiting would block every run behind it."""
+    if run.state not in ("queued", "budget_blocked"):
+        raise IllegalTransition(f"cannot refuse a run in state {run.state}")
+    return replace(run, state="failed_limit", failure_reason=WORST_CASE_OVER_CAP)
 
 
 def end(run: RunSnapshot, to: EndState, reason: str | None) -> RunSnapshot:

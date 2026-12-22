@@ -89,6 +89,19 @@ async def _attempt(ledger: SqlLedger, name: str, rng: random.Random) -> bool:
     return True
 
 
+async def _fill_cap(ledger: SqlLedger) -> None:
+    """Claims that crash at once and use up the cap, then one it refuses. Contention between the
+    workers alone depends on how fast the machine is."""
+    for _ in range(CAP // RUN_WORST):
+        async with ledger.transaction() as session:
+            claimed = await session.claim_next_run("crashed", T0, T0 + LEASE_US, DAY, CAP)
+        assert isinstance(claimed, Claimed)
+    async with ledger.transaction() as session:
+        refused = await session.claim_next_run("refused", T0, T0 + LEASE_US, DAY, CAP)
+    assert isinstance(refused, Blocked)
+    BLOCKED.append(refused.run_id)
+
+
 async def _worker(ledger: SqlLedger, name: str, done: anyio.Event) -> None:
     rng = random.Random(name)  # noqa: S311  # reproducible pauses and crashes, not secrets
     while not done.is_set():
@@ -129,6 +142,7 @@ async def test_no_cap_overshoot_under_concurrency_and_crashes(url: str) -> None:
     try:
         for n in range(RUNS):
             await queue_run(ledgers[0], f"r-{n}", worst=RUN_WORST)
+        await _fill_cap(ledgers[0])
         done = anyio.Event()
         peaks: list[int] = []
         with anyio.fail_after(60):
@@ -165,6 +179,7 @@ async def test_no_cap_overshoot_with_worker_processes(
         try:
             for n in range(RUNS):
                 await queue_run(ledger, f"r-{n}", worst=RUN_WORST)
+            await _fill_cap(ledger)
             env = {**os.environ, "PYTHONPATH": str(Path(__file__).parents[1])}
             epoch = str(time.time_ns() // 1_000)
             procs = tuple(

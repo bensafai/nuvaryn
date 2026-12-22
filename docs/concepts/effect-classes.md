@@ -8,7 +8,7 @@ attempt would be. That is its **effect class**.
 | Effect class | Meaning | After an ambiguous outcome |
 |---|---|---|
 | `idempotent` | Sending twice has the same effect as sending once (adding a label). | Send again with the same idempotency key. |
-| `reconcilable` | Sending twice would duplicate, but the executor can look up whether the first attempt landed (a comment with a hidden marker). | Call `reconcile` first. Applied: done. Not applied: send again. Unknown: back off, then ask a person. |
+| `reconcilable` | Sending twice would duplicate, but the executor can look up whether the first attempt landed (a comment with a hidden marker). | Call `reconcile` first. Applied: done. Not applied: send again. Unknown: back off, then ask a person. A last allowed send that ends ambiguous is still looked up once. |
 | `unsafe` | Neither of the above (sending an email). | Stop in `reconciliation_required`. A person decides. Never retried automatically. |
 
 The default is `unsafe`. You have to opt in to automatic retries by declaring a safer class.
@@ -18,7 +18,7 @@ The default is `unsafe`. You have to opt in to automatic retries by declaring a 
 An executor is any class with these methods. Nuvaryn calls them only for approved actions:
 
 ```text
-check_preconditions(params, ctx) -> PreconditionResult(ok, reason)
+check_preconditions(params, ctx) -> PreconditionResult(ok, reason) | RetryableFailure
 send(params, ctx)                -> Success | RetryableFailure | PermanentFailure | Ambiguous
 reconcile(params, ctx)           -> Applied | NotApplied | Undetermined   (reconcilable only)
 ```
@@ -26,10 +26,20 @@ reconcile(params, ctx)           -> Applied | NotApplied | Undetermined   (recon
 `ctx` carries the `idempotency_key` (stable across attempts of one execution), the attempt number,
 the plan hash and a deadline. `send` should return `Ambiguous` when it cannot tell whether the
 effect happened, for example after a timeout or a 5xx response. Return `RetryableFailure` only when
-you know nothing happened, such as a refused connection or a rate limit.
+you know nothing happened, such as a refused connection or a rate limit. Its optional
+`retry_after_s` delays the next attempt by at least that long. Any other return value counts as
+`Ambiguous`.
 
 Preconditions run immediately before each attempt. If the issue was closed in the meantime, the
 action and every later action of the plan end as `skipped_precondition`, and nothing is sent.
+
+A check that cannot be evaluated is different from one that says no. When it returns
+`RetryableFailure`, raises or takes longer than `executor.call_timeout_s`, nothing is sent and the
+action is tried again with backoff. This counts as an attempt, so it ends as `failed` after
+`executor.max_attempts`.
+
+When an action ends as `failed`, the later actions of its plan also end as `skipped_precondition`,
+with the reason `earlier action failed`.
 
 ## Attempts and receipts
 

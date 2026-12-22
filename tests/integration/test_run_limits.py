@@ -8,7 +8,7 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import anyio
 import pytest
@@ -27,7 +27,7 @@ from nuvaryn.adapters.ledger.sqlite import create_sqlite_engine
 from nuvaryn.agents.contract import AgentContract, Plan, RunLimits
 from nuvaryn.agents.registry import AgentRegistration
 from nuvaryn.agents.runner import AgentRunner, usage_limits
-from nuvaryn.orchestration.ports import AgentOutcome, NewRun
+from nuvaryn.orchestration.ports import AgentOutcome, AttemptOutcome, NewRun, RunResult
 from nuvaryn.orchestration.run_loop import RunLoop
 from nuvaryn.routing.domain.pricing import Price
 from nuvaryn.routing.guard_capability import RunSentinel
@@ -444,3 +444,51 @@ async def test_a_log_entry_inside_the_agent_step_carries_run_and_trace_id(
 
     entry = json.loads(stream.getvalue().splitlines()[0])
     assert (entry["run_id"], entry["trace_id"]) == (run_id, "trace-1")
+
+
+class _Flaky:
+    """The ledger, whose transactions fail while `down`."""
+
+    def __init__(self, ledger: SqlLedger) -> None:
+        self._ledger = ledger
+        self.down = False
+
+    def transaction(self) -> Any:
+        if self.down:
+            raise ConnectionError("database restarting")
+        return self._ledger.transaction()
+
+
+@pytest.mark.parametrize(("outage_s", "state"), [(60, "completed_noop"), (200, "running")])
+async def test_a_heartbeat_outage_costs_the_attempt_only_past_the_lease(
+    ledger: SqlLedger, outage_s: int, state: str
+) -> None:
+    clock = ControllableClock(T0)
+    flaky = _Flaky(ledger)
+    started = anyio.Event()
+    finish = anyio.Event()
+
+    class Runner:
+        async def run(self, claimed: Any) -> AttemptOutcome:
+            started.set()
+            await finish.wait()
+            return AttemptOutcome(RunResult("completed_noop", claimed.attempt_no), b"[]")
+
+    settings = Settings.model_validate({"budget": {"daily_cap_usd": "5"}})
+    loop = RunLoop(cast(Any, flaky), clock, Runner(), worker_id="w", settings=settings)
+    await _queue(ledger, _contract())
+
+    with anyio.fail_after(10):
+        async with anyio.create_task_group() as tg:
+            tg.start_soon(loop.run_once)
+            await started.wait()
+            flaky.down = True
+            for _ in range(outage_s // 20):
+                await anyio.sleep(0.01)
+                await clock.advance(20)
+            await anyio.sleep(0.01)
+            flaky.down = False
+            finish.set()
+
+    async with ledger.engine.connect() as conn:
+        assert (await conn.execute(select(s.runs.c.state))).scalar_one() == state

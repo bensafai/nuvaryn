@@ -14,6 +14,7 @@ from nuvaryn.governance.ports import (
     ExecutionContext,
     ExecutorAdapter,
     NotApplied,
+    PreconditionResult,
     Success,
 )
 
@@ -37,7 +38,7 @@ async def test_adapter_names_its_action_type(case: Case) -> None:
 async def test_preconditions_are_evaluated(case: Case) -> None:
     result = await case.adapter.check_preconditions(case.params, ctx())
 
-    assert result.ok
+    assert result == PreconditionResult(ok=True)
 
 
 async def test_send_reports_success_with_an_external_ref(case: Case) -> None:

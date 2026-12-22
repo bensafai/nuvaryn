@@ -7,24 +7,28 @@ re-runs the whole agent step.
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+import pydantic_ai
 from pydantic import ValidationError
 from pydantic_ai import capture_run_messages
 from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.exceptions import RunTimedOut, UnexpectedModelBehavior, UsageLimitExceeded
-from pydantic_ai.messages import ModelMessagesTypeAdapter
+from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter
 from pydantic_ai.models import Model
 from pydantic_ai.usage import UsageLimits
+from pydantic_core import PydanticSerializationError
 
 from nuvaryn.agents.contract import RunLimits
 from nuvaryn.agents.registry import AgentRegistration
 from nuvaryn.agents.untrusted import format_events
 from nuvaryn.governance.ports import plan_hash
 from nuvaryn.orchestration.ports import (
+    AGENT_NOT_ENABLED,
     CEILING_UNENFORCEABLE,
     METERING_REFUSED,
     OUTPUT_VALIDATION,
@@ -48,6 +52,8 @@ from nuvaryn.routing.ports import (
 )
 from nuvaryn.settings import Settings
 from nuvaryn.types import BudgetExceeded, FencedRef, StaleFencingToken
+
+_log = logging.getLogger(__name__)
 
 # Upstream names the limit in its message, e.g. "would exceed the request_limit of 5".
 _UPSTREAM_LIMIT = re.compile(r"\b(request|tool_calls|input_tokens|output_tokens)_limit\b")
@@ -81,6 +87,9 @@ class AgentRunner:
         settings: Settings,
         embedder: Callable[[RunMeter], Embedder] | None = None,
     ) -> None:
+        # Runs log structured lines and may be offline: no first-run banner, whose display also
+        # starts a version request to pydantic.dev. Upstream offers this switch to frameworks.
+        pydantic_ai.BANNER_ENABLED = False
         self._registrations = registrations
         self._embedder = embedder  # run-bound, so embedding calls book to the run
         self._guard = guard  # routing's run sentinel, wired by the composition root
@@ -111,7 +120,10 @@ class AgentRunner:
 
     async def run(self, claimed: Claimed) -> AttemptOutcome:
         """Run one attempt. A lost claim (StaleFencingToken) propagates: the attempt stops."""
-        registration = self._registrations[claimed.run.agent_name]
+        registration = self._registrations.get(claimed.run.agent_name)
+        if registration is None:  # queued before the agent was taken out of `agents.enabled`
+            result = RunResult("failed", claimed.attempt_no, AGENT_NOT_ENABLED)
+            return AttemptOutcome(result, b"[]")
         contract = registration.contract
         limits = contract.limits
         meter = RunMeter(
@@ -121,16 +133,18 @@ class AgentRunner:
             reservation_id=claimed.reservation_id,
             max_output_tokens=limits.max_output_tokens,
         )
-        extra: dict[str, Any] = {}
-        if contract.embedding_role is not None and self._embedder is not None:
-            extra["embedder"] = self._embedder(meter)
-        # `github` names every GitHub instance, `github:<instance>` one
-        wanted = set(contract.reads)
-        reads = {n: c for n, c in self._read_clients.items() if {n, n.split(":")[0]} & wanted}
-        deps = registration.deps_factory(reads, self._settings, **extra)
-        prompt = format_events([_Event(e) for e in claimed.inputs])
         with capture_run_messages() as messages:
-            try:
+            try:  # the deps factory is project code: its failure ends this run, not the worker
+                extra: dict[str, Any] = {}
+                if contract.embedding_role is not None and self._embedder is not None:
+                    extra["embedder"] = self._embedder(meter)
+                # `github` names every GitHub instance, `github:<instance>` one
+                wanted = set(contract.reads)
+                reads = {
+                    n: c for n, c in self._read_clients.items() if {n, n.split(":")[0]} & wanted
+                }
+                deps = registration.deps_factory(reads, self._settings, **extra)
+                prompt = format_events([_Event(e) for e in claimed.inputs])
                 run = await registration.agent.run(
                     prompt,
                     model=self._models[contract.model_role],
@@ -149,7 +163,9 @@ class AgentRunner:
                 raise  # the claim is lost: no run end, recovery settles the attempt
             except Exception as exc:
                 result = _failure(claimed.attempt_no, exc)
-                return AttemptOutcome(result, ModelMessagesTypeAdapter.dump_json(messages))
+                if result.failure_reason == UNHANDLED_ERROR:
+                    _log.warning("run attempt failed", exc_info=True)
+                return AttemptOutcome(result, _transcript(messages))
         content: dict[str, Any] = plan.model_dump(mode="json")
         result = RunResult(
             state="proposed" if plan.actions else "completed_noop",
@@ -162,7 +178,16 @@ class AgentRunner:
                 content=content,
             ),
         )
-        return AttemptOutcome(result, ModelMessagesTypeAdapter.dump_json(run.all_messages()))
+        return AttemptOutcome(result, _transcript(run.all_messages()))
+
+
+def _transcript(messages: list[ModelMessage]) -> bytes:
+    """The messages as JSON. A message that has no JSON form must not lose the run's end."""
+    try:
+        return ModelMessagesTypeAdapter.dump_json(messages)
+    except PydanticSerializationError:
+        _log.warning("transcript not serializable, stored empty", exc_info=True)
+        return b"[]"
 
 
 def _failure(attempt_no: int, exc: Exception) -> RunResult:

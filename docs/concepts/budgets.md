@@ -15,7 +15,9 @@ it did.
 1. **Reserve.** When a worker claims a run, it reserves the run's worst case from today's budget
    in the same transaction as the claim. The reservation is one conditional update:
    `spent + reserved + worst_case <= cap`. If it does not fit, the run becomes `budget_blocked` and
-   waits for the next day or for other runs to settle.
+   waits for the next day or for other runs to settle. A run whose worst case is above the whole
+   daily cap, for example after you lowered the cap, could never start. It ends `failed_limit` with
+   the reason `worst_case_exceeds_daily_cap`, so it does not hold up the runs behind it.
 2. **Meter.** Every model request goes through a metering layer. Before sending, it computes the
    request's worst-case cost from the input size and the output ceiling, and writes an open call
    record. If the open and closed call records together would exceed the run's reservation, the

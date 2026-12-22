@@ -26,6 +26,7 @@ from nuvaryn.governance.ports import (
     ExecutorAdapter,
     NotApplied,
     PermanentFailure,
+    PreconditionResult,
     Receipt,
     ReconcileResult,
     RetryableFailure,
@@ -46,8 +47,8 @@ def _receipt(result: SendResult | ReconcileResult) -> Receipt:
     match result:
         case Success(external_ref=ref):
             return Receipt("success", external_ref=ref)
-        case RetryableFailure(error=error):
-            return Receipt("retryable_failure", error=error)
+        case RetryableFailure(error=error, retry_after_s=retry_after_s):
+            return Receipt("retryable_failure", error=error, retry_after_s=retry_after_s)
         case PermanentFailure(error=error):
             return Receipt("permanent_failure", error=error)
         case Ambiguous(error=error):
@@ -58,6 +59,8 @@ def _receipt(result: SendResult | ReconcileResult) -> Receipt:
             return Receipt("reconciled_not_applied")
         case Undetermined(error=error):
             return Receipt("reconcile_undetermined", error=error)
+        case _:  # project code is not type-checked at run time
+            raise TypeError(f"executor returned {type(result).__name__}, not a result type")
 
 
 class ExecutorLoop:
@@ -111,19 +114,28 @@ class ExecutorLoop:
             raise error
 
     async def _renew(self, ref: FencedRef, scope: anyio.CancelScope) -> None:
-        """Heartbeat lease renewal, as in `RunLoop._renew`. A lost lease cancels the step."""
+        """Heartbeat lease renewal, as in `RunLoop._renew`. A lost lease cancels the step, a
+        failing ledger is retried until the lease has expired."""
         lease_us = self._settings.worker.lease_s * 1_000_000
+        expires_at = self._clock.now() + lease_us
         while True:
             await self._clock.sleep_until(
                 self._clock.now() + self._settings.worker.heartbeat_s * 1_000_000
             )
+            until = self._clock.now() + lease_us
             try:
                 async with self._ledger.transaction() as session:
-                    await session.heartbeat_execution(ref, self._clock.now() + lease_us)
+                    await session.heartbeat_execution(ref, until)
+                expires_at = until
             except StaleFencingToken:
                 log.warning("execution %s lost its lease", ref.id)
                 scope.cancel()
                 return
+            except Exception:
+                log.warning("execution %s: heartbeat failed", ref.id, exc_info=True)
+                if self._clock.now() >= expires_at:
+                    scope.cancel()
+                    return
 
     async def _release(self, ref: FencedRef) -> None:
         """Worker shutdown: hand the execution back now instead of at lease expiry."""
@@ -139,7 +151,10 @@ class ExecutorLoop:
         now = self._clock.now()
         if job.orphan_attempt_id is not None:
             # a receipt-less attempt may or may not have reached the target system
-            receipt = Receipt("ambiguous", error="no receipt: the attempt was interrupted")
+            lost: ReceiptStatus = (
+                "reconcile_undetermined" if job.orphan_kind == "reconcile" else "ambiguous"
+            )
+            receipt = Receipt(lost, error="no receipt: the attempt was interrupted")
             await self._finish(job, job.orphan_attempt_id, job.attempt_count, receipt)
             return
         executor = self._executors.get(job.agent_name, {}).get(job.action_type)
@@ -159,7 +174,12 @@ class ExecutorLoop:
             now + int(cfg.call_timeout_s * 1_000_000),
         )
         if kind == "send":
-            check = await executor.check_preconditions(job.params, ctx)
+            check = await self._check(executor, job, ctx)
+            if isinstance(check, RetryableFailure):  # nothing sent, but it counts as an attempt
+                async with self._ledger.transaction() as session:
+                    attempt_id, attempt_no = await session.begin_attempt(job.ref, kind, now)
+                await self._finish(job, attempt_id, attempt_no, _receipt(check))
+                return
             if not check.ok:
                 async with self._ledger.transaction() as session:
                     await session.skip_precondition(
@@ -183,6 +203,19 @@ class ExecutorLoop:
             return
         receipt = await self._call(executor, job, ctx, kind == "send")
         await self._finish(job, attempt_id, attempt_no, receipt)
+
+    async def _check(
+        self, executor: ExecutorAdapter[Any], job: ClaimedExecution, ctx: ExecutionContext
+    ) -> PreconditionResult | RetryableFailure:
+        """The precondition result, or a retryable failure when it could not be evaluated."""
+        try:
+            with anyio.fail_after(self._settings.executor.call_timeout_s):
+                check = await executor.check_preconditions(job.params, ctx)
+            if isinstance(check, RetryableFailure):
+                return check
+            return PreconditionResult(check.ok, check.reason)  # raises on any other type
+        except Exception as exc:
+            return RetryableFailure(f"preconditions not evaluated: {type(exc).__name__}: {exc}")
 
     async def _call(
         self,
@@ -216,7 +249,7 @@ class ExecutorLoop:
         retry_at = None
         if state == "pending":
             delay = backoff_s(attempt_no, base=cfg.backoff_base_s, cap=cfg.backoff_cap_s)
-            retry_at = now + int(delay * 1_000_000)
+            retry_at = now + int(max(delay, receipt.retry_after_s or 0) * 1_000_000)
         async with self._ledger.transaction() as session:  # Txn B: receipt and transition
             await session.finish_attempt(job.ref, attempt_id, receipt, state, retry_at, now)
         if state != "pending":

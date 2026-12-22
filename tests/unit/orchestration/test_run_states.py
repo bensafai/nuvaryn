@@ -18,6 +18,7 @@ from nuvaryn.orchestration.domain.run_states import (
     end,
     lose_attempt,
     new_run,
+    refuse,
     usage_limit_reason,
 )
 
@@ -112,3 +113,15 @@ def test_usage_limit_reason_names_the_limit() -> None:
 def test_new_run_requires_at_least_one_attempt() -> None:
     with pytest.raises(ValueError, match="max_attempts"):
         new_run(max_attempts=0)
+
+
+def test_refusing_ends_a_waiting_run_and_nothing_else() -> None:
+    queued = new_run(max_attempts=3)
+    for run in (queued, claim(queued, reserved=False)):
+        refused = refuse(run)
+        assert (refused.state, refused.failure_reason) == (
+            "failed_limit",
+            "worst_case_exceeds_daily_cap",
+        )
+    with pytest.raises(IllegalTransition):
+        refuse(claim(queued, reserved=True))
