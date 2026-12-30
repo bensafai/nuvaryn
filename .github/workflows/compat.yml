@@ -29,6 +29,7 @@ jobs:
         with:
           python-version: "3.15"
       - run: uv lock --upgrade
-      - run: uv sync
+      # the same extras as ci.yml: pyright checks the code and tests that import them
+      - run: uv sync --extra telemetry --extra openai
       - run: uv run pyright
       - run: uv run pytest

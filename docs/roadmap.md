@@ -12,8 +12,7 @@ approvals, safe execution, the control API, the CLI and the GitHub triage refere
 Still open before the first release:
 
 - the first PyPI release,
-- a green CI matrix on Linux, macOS and Windows,
-- a usability study with five developers new to the project.
+- a green CI matrix on Linux, macOS and Windows.
 
 ## Next: execution and memory
 

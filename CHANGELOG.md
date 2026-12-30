@@ -39,7 +39,9 @@ with the coverage thresholds, import-boundary tests, license check and PostgreSQ
 - Test plugin for projects: signed webhook requests, controllable clock, fake models and the
   assertion helpers. A socket guard keeps the framework suite away from model providers.
 - Documentation: quickstart, concept pages, GitHub triage guide, threat model, known limits, and
-  generated settings and CLI references, all executed or parsed by the docs test.
+  generated settings and CLI references, all executed or parsed by the docs test. Another test
+  follows the quickstart chapter on your own agent step by step in a fresh project. It replaces the
+  planned usability study with five developers, which has not been run.
 
 ### Fixed
 
@@ -85,3 +87,5 @@ with the coverage thresholds, import-boundary tests, license check and PostgreSQ
 - `nvrn agents:check` also checks configured agents that are not enabled.
 - `nvrn make:migration` prints the existing head revision while it is empty and unapplied instead
   of adding another empty one.
+- The weekly check against the newest allowed dependencies installs the extras that type checking
+  needs, and the Windows shutdown tests wait until the role is up instead of a fixed time.

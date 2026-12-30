@@ -233,7 +233,6 @@ approves that exact plan, a deterministic executor carries it out.
 | Production runtime (PostgreSQL, multi worker, control API, hooks, retention, doctor) | Done |
 | Reference application (GitHub triage) and documentation | Done |
 | CI matrix on Linux, macOS and Windows × Python 3.12 to 3.14 | Open |
-| Usability study with five new developers | Not yet run |
 | First PyPI release | Not yet |
 
 What comes next is in the [roadmap](docs/roadmap.md). Known limits are documented honestly in
