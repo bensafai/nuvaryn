@@ -6,12 +6,8 @@ adds, so earlier guarantees keep holding. Dates are not promised. Ideas and vote
 
 ## Now: the runtime foundation
 
-Done and tested: triggers, work items, the ledger on SQLite and PostgreSQL, budgets, model roles,
+Released as 0.1.0, an alpha version: triggers, work items, the ledger on SQLite and PostgreSQL, budgets, model roles,
 approvals, safe execution, the control API, the CLI and the GitHub triage reference application.
-
-Still open before the first release:
-
-- the first PyPI release.
 
 ## Next: execution and memory
 

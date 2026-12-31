@@ -12,11 +12,8 @@ the whole flow in one diagram.
 
 ## Create it
 
-Until the first release, run `nvrn` from a checkout, as in the [Quickstart](../quickstart.md):
-
 ```text
-git clone https://github.com/bensafai/nuvaryn.git
-uvx --from ./nuvaryn nvrn init triage --example github-triage --no-input
+uvx --from nuvaryn nvrn init triage --example github-triage --no-input
 cd triage
 uv run pytest
 ```

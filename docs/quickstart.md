@@ -6,18 +6,13 @@ database server, no network access to a model provider.
 
 ## 1. Create a project
 
-Until the first release, the `nuvaryn` package on PyPI only reserves the name, so run `nvrn`
-from a checkout. Run these lines from the folder that should hold the clone, not from inside it
-(if you already cloned and are inside `nuvaryn/`, run `cd ..` first):
-
 ```bash
-git clone https://github.com/bensafai/nuvaryn.git
-uvx --from ./nuvaryn nvrn init hello --no-input
+uvx --from nuvaryn nvrn init hello --no-input
 cd hello
 ```
 
-After the first release, `uvx --from nuvaryn nvrn init hello --no-input` does the same without
-the clone.
+To try an unreleased state, clone the repository and run `uvx --from ./nuvaryn nvrn init hello
+--no-input` from the folder that holds the clone. The new project then uses that checkout.
 
 `init` writes a small project:
 

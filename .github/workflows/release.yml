@@ -3,9 +3,11 @@ name: release
 # Publishing a GitHub release uploads the package to PyPI through trusted publishing (no token).
 # One-time setup on PyPI: add a trusted publisher for this repository, workflow release.yml,
 # environment pypi.
+# Started by hand, it builds and checks everything and publishes nothing.
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,7 +20,24 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
+      - name: the release tag names the package version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(uv version --short)"
+      - run: uv run --no-project python scripts/release_readme.py "v$(uv version --short)"
       - run: uv build
+      - run: uvx "twine>=7,<8" check --strict dist/*
+      - name: a project created from the built package passes its own test
+        env:
+          UV_FIND_LINKS: ${{ github.workspace }}/dist
+        run: |
+          version="$(uv version --short)"
+          cd "$RUNNER_TEMP"
+          uvx --from "nuvaryn==$version" nvrn init hello --no-input
+          cd hello
+          grep -F "==$version" pyproject.toml
+          uv run pytest
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -27,6 +46,7 @@ jobs:
   publish:
     # Separate job: only this one can mint the publishing token, the build step cannot.
     needs: build
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

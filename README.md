@@ -26,8 +26,8 @@ Your agents stay plain [pydantic-ai](https://ai.pydantic.dev/) `Agent` objects. 
 you need once an agent runs unattended: triggers, a durable ledger, budgets, approvals, safe
 execution and an audit trail.
 
-> **Status:** alpha. The runtime foundation is feature complete and tested (775 tests, offline),
-> but not yet released on PyPI. See [Project status](#project-status) and the
+> **Status:** alpha. The runtime foundation is feature complete and tested (more than 1,000 tests, offline).
+> See [Project status](#project-status) and the
 > [roadmap](docs/roadmap.md).
 
 ## Who is this for
@@ -79,23 +79,17 @@ More pictures, from the path of one event to the database tables:
 ## Try it in five minutes
 
 No API key, no database server, no network access to a model provider. You need
-[uv](https://docs.astral.sh/uv/). Until the first PyPI release, run from a checkout:
-
-```text
-git clone https://github.com/bensafai/nuvaryn.git
-cd nuvaryn
-uv sync --all-extras
-uv run pytest tests/integration/test_hello_world.py
-```
-
-The last line runs the hello world end to end, offline. That test creates a project, lets a fake model propose a plan, checks that nothing happened yet,
-approves the plan, and checks that the executor ran exactly once. To walk the same loop by hand in
-your own project, follow the [Quickstart](docs/quickstart.md). After the first release it starts
-with:
+[uv](https://docs.astral.sh/uv/).
 
 ```bash
 uvx --from nuvaryn nvrn init hello --no-input
+cd hello
+uv run pytest
 ```
+
+The last line runs the hello world end to end, offline. The test lets a fake model propose a plan,
+checks that nothing happened yet, approves the plan, and checks that the executor ran exactly once.
+To walk the same loop by hand, follow the [Quickstart](docs/quickstart.md).
 
 ## A first look
 
@@ -233,7 +227,7 @@ approves that exact plan, a deterministic executor carries it out.
 | Production runtime (PostgreSQL, multi worker, control API, hooks, retention, doctor) | Done |
 | Reference application (GitHub triage) and documentation | Done |
 | CI matrix on Linux, macOS and Windows × Python 3.12 to 3.15 | Done |
-| First PyPI release | Not yet |
+| First PyPI release (0.1.0, alpha) | Done |
 
 What comes next is in the [roadmap](docs/roadmap.md). Known limits are documented honestly in
 [docs/limits.md](docs/limits.md).
