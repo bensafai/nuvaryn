@@ -232,7 +232,7 @@ approves that exact plan, a deterministic executor carries it out.
 | Triggers and ingestion (webhooks, schedules, dispatch rules, dedup) | Done |
 | Production runtime (PostgreSQL, multi worker, control API, hooks, retention, doctor) | Done |
 | Reference application (GitHub triage) and documentation | Done |
-| CI matrix on Linux, macOS and Windows × Python 3.12 to 3.14 | Open |
+| CI matrix on Linux, macOS and Windows × Python 3.12 to 3.15 | Done |
 | First PyPI release | Not yet |
 
 What comes next is in the [roadmap](docs/roadmap.md). Known limits are documented honestly in
