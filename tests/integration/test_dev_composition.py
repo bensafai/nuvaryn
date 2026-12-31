@@ -20,6 +20,7 @@ from nuvaryn.runtime.roles import ledger_engine, serve_api, serve_dev
 from nuvaryn.settings import Settings, load_settings
 
 pytestmark = pytest.mark.anyio
+START_S = 60  # a limit for a loaded CI runner, reached only when the API never answers
 
 
 def _free_port() -> int:
@@ -43,7 +44,7 @@ async def test_dev_serves_healthz_and_readyz_until_stop(
     stop = anyio.Event()
     statuses: dict[str, int] = {}
 
-    with anyio.fail_after(20):
+    with anyio.fail_after(START_S):
         async with anyio.create_task_group() as tg:
             tg.start_soon(serve_dev, settings, project, stop)
             async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
@@ -99,7 +100,7 @@ async def test_dev_moves_to_the_next_free_port_and_logs_it(
         monkeypatch.setenv("NUVARYN_API__PORT", str(port))
         settings = load_settings(project, profile="dev").settings
         status, url = 0, ""
-        with anyio.fail_after(20):
+        with anyio.fail_after(START_S):
             async with anyio.create_task_group() as tg:
                 tg.start_soon(serve_dev, settings, project, stop)
                 while True:

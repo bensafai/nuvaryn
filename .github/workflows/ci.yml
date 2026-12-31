@@ -33,10 +33,19 @@ jobs:
       # coverage run, not pytest --cov: the pytest11 plugin imports nuvaryn before pytest-cov starts
       # postgres-marked cases run in migrations-postgres, which has the database
       - run: uv run coverage run --branch --source=nuvaryn -m pytest -m "not postgres and not simulated_day"
-      # its limit is wall time, and coverage tracing doubles that before Python 3.14
+      # it separates waiting from CPU time, so it runs without coverage tracing
       - run: uv run pytest -m simulated_day
       - run: uv run coverage json
       - run: uv run python scripts/check_coverage.py coverage.json
+      # annotations are public, job logs need a login
+      - name: name the failed tests
+        if: failure()
+        shell: python
+        run: |
+          import json, pathlib
+          cache = pathlib.Path(".pytest_cache/v/cache/lastfailed")
+          for test in json.loads(cache.read_text("utf-8")) if cache.exists() else []:
+              print(f"::error title=test failed::{test}")
 
   licenses:
     runs-on: ubuntu-latest

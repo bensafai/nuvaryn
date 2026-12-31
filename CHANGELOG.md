@@ -89,3 +89,5 @@ with the coverage thresholds, import-boundary tests, license check and PostgreSQ
   of adding another empty one.
 - The weekly check against the newest allowed dependencies installs the extras that type checking
   needs, and the Windows shutdown tests wait until the role is up instead of a fixed time.
+- The simulated-day test limits the time spent waiting instead of the wall time, so a slow machine
+  no longer fails it.
