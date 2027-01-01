@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from typing import Annotated
 
 import typer
 
 from nuvaryn.adapters.ledger.repo import SqlLedger
-from nuvaryn.cli.commands.approvals import RowId, printable, run_ledger
+from nuvaryn.cli.commands.approvals import RowId, note_limit, printable, run_ledger, state_text
 from nuvaryn.cli.main import CliState
+from nuvaryn.governance.service import effective
 from nuvaryn.orchestration.ports import RunDetail, RunRow
+from nuvaryn.runtime.clock import SystemClock
 from nuvaryn.settings import Settings
 from nuvaryn.types import Micros, nanos_to_usd
 
@@ -62,6 +64,7 @@ def list_(
             return list(rows)
 
     rows = run_ledger(state, work)
+    note_limit(rows, limit)
     if state.json:
         typer.echo(json.dumps([asdict(r) for r in rows]))
         return
@@ -76,7 +79,10 @@ def show(ctx: typer.Context, run_id: RowId) -> None:
 
     async def work(ledger: SqlLedger, _: Settings) -> RunDetail:
         async with ledger.reader() as reader:
-            return await reader.get_run_detail(run_id)
+            detail = await reader.get_run_detail(run_id)
+        if detail.approval is None:
+            return detail
+        return replace(detail, approval=effective(detail.approval, SystemClock().now()))
 
     detail = run_ledger(state, work)
     typer.echo(json.dumps(asdict(detail)) if state.json else _text(detail))
@@ -117,12 +123,19 @@ def _text(d: RunDetail) -> str:
         ]
     if d.approval is not None:
         a = d.approval
-        lines.append(f"approval: {a.id} {a.state} by {printable(a.decider)}")
+        lines.append(f"approval: {a.id} {state_text(a)} by {printable(a.decider)}")
     for x in d.executions:
         e = x.execution
         lines.append(f"execution: {e.id} {e.action_type} {e.state} {printable(e.external_ref)}")
+        if e.outcome_reason:
+            lines.append(f"  reason: {printable(e.outcome_reason)}")
+        for t in x.attempts:
+            status = t.receipt.status if t.receipt else "open"
+            error = f" ({printable(t.receipt.error)})" if t.receipt and t.receipt.error else ""
+            lines.append(f"  attempt {t.attempt_no} {t.kind} -> {status}{error}")
         lines += [
-            f"  attempt {t.attempt_no} {t.kind} -> {t.receipt.status if t.receipt else 'open'}"
-            for t in x.attempts
+            f"  {r.resolution} after attempt {r.attempt_no} by {printable(r.decider)}"
+            f" ({printable(r.reason)})"
+            for r in x.resolutions
         ]
     return "\n".join(lines)

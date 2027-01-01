@@ -97,7 +97,7 @@ def _send_result(response: httpx.Response) -> SendResult | None:
     status = response.status_code
     if status < 300:
         return None
-    error = f"github {status}: {response.text[:200]}"
+    error = f"github {status}: {response.text}"  # shortened once its secrets are removed
     if (wait_s := _rate_limit_wait(response)) is not None:
         return RetryableFailure(error, wait_s)
     if status >= 500:
@@ -224,7 +224,7 @@ class GitHubLabelExecutor(_GitHubExecutor[LabelParams]):
         try:
             issue = await self._get(p, f"/repos/{p.repo}/issues/{p.number}")
         except _Unreadable as exc:
-            return Undetermined(str(exc))
+            return Undetermined(str(exc), exc.retry_after_s)
         present = _names(issue["labels"] if issue else None)
         if set(p.labels) <= present:
             return Applied(f"{p.instance}/{p.repo}#{p.number}:labels")
@@ -265,7 +265,7 @@ class GitHubCommentExecutor(_GitHubExecutor[CommentParams]):
                 if own and wanted in (comment.get("body") or ""):
                     return Applied(comment["html_url"])
         except _Unreadable as exc:
-            return Undetermined(str(exc))
+            return Undetermined(str(exc), exc.retry_after_s)
         return NotApplied()
 
     async def _login(self, p: CommentParams) -> str:

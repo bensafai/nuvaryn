@@ -28,7 +28,7 @@ you can split them.
 The ledger has these tables: `trigger_events`, `trigger_event_agents`, `work_items`, `runs`,
 `run_inputs`, `run_state_history`, `run_transcripts`, `budget_days`, `budget_reservations`,
 `call_records`, `spend_entries`, `plans`, `approvals`, `executions`, `execution_attempts`,
-`execution_receipts` and `process_leases`. Schema changes are Alembic migrations tested on both
+`execution_receipts`, `execution_resolutions` and `process_leases`. Schema changes are Alembic migrations tested on both
 databases.
 
 ### Deployment shapes
@@ -198,5 +198,12 @@ separate processes.
 - Back up the ledger like any database (`pg_dump`, or copy the SQLite file with the
   `sqlite3 .backup` command while it runs).
 - Transcripts and plan contents are pruned after `retention.days` (30 by default) by the worker's
-  housekeeping. Metadata (who approved what, when, at what cost) stays. Plans of pending approvals
-  are never pruned.
+  housekeeping. Metadata (who approved what, when, at what cost, and every operator decision on an
+  execution) stays. The plan of an approval that can still be decided is never pruned.
+- `nvrn executions list --state reconciliation_required` shows actions that wait for a person. Check
+  it regularly or alert on the hook.
+- Hooks are delivered at most once: a crash or shutdown between the ledger write and the hook loses the
+  call. Use
+  them for notifications, and read the ledger or the API for anything that must be complete.
+- `approvals.expiry_h` may be 1 to 8760, `executor.max_attempts` 1 to 100, and `executor.backoff_base_s`
+  and `executor.backoff_cap_s` up to 86400.

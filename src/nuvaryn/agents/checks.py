@@ -1,4 +1,4 @@
-"""Registration checks NVR-A001…NVR-A013.
+"""Registration checks NVR-A001…NVR-A014.
 
 Every check runs and every issue is reported, so one `nvrn agents:check` shows all problems.
 Upstream classes are detected by MRO qualified-name strings, never by importing private modules.
@@ -20,6 +20,7 @@ from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.toolsets import AbstractToolset, CombinedToolset, FunctionToolset, WrapperToolset
 
 from nuvaryn.agents.contract import AgentContract, Plan, ScheduleTrigger, WebhookTrigger
+from nuvaryn.governance.ports import ExecutorAdapter
 from nuvaryn.ingestion.ports import work_key_issues
 from nuvaryn.settings import Settings
 from nuvaryn.settings.models import AgentLimits
@@ -205,8 +206,16 @@ def _configured_integrations(settings: Settings) -> set[str]:
     return named | ({"github"} if named else set())
 
 
+def _has_method(executor: object, name: str) -> bool:
+    """Implemented, not only inherited from the protocol, whose methods do nothing."""
+    method = getattr(executor, name, None)
+    return callable(method) and getattr(method, "__func__", method) is not getattr(
+        ExecutorAdapter, name
+    )
+
+
 def check_contract(contract: AgentContract, settings: Settings) -> list[CheckIssue]:
-    """NVR-A001…A010 and A013 for one contract, with settings overrides already applied."""
+    """NVR-A001…A010, A013 and A014 for one contract, with settings overrides already applied."""
     report = _Report(contract.name)
     resolved = _resolve_all(contract, report)
     plan = resolved.get(contract.plan_schema)
@@ -217,7 +226,10 @@ def check_contract(contract: AgentContract, settings: Settings) -> list[CheckIss
 
     for action in contract.actions:
         executor = resolved.get(action.executor)
-        reconciles = callable(getattr(executor, "reconcile", None))
+        missing = [m for m in ("check_preconditions", "send") if not _has_method(executor, m)]
+        if executor is not None and missing:
+            report.add("NVR-A014", f"action {action.type!r}: executor lacks {', '.join(missing)}")
+        reconciles = _has_method(executor, "reconcile")
         if executor is not None and action.effect_class == "reconcilable" and not reconciles:
             report.add(
                 "NVR-A007", f"action {action.type!r} is reconcilable, executor lacks reconcile"

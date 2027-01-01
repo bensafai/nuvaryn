@@ -108,6 +108,36 @@ async def test_new_proposal_supersedes_older_pending_approvals_of_the_work_item(
     assert deciders[other.approval_id] == (None, None)
 
 
+async def test_a_newer_run_with_nothing_to_do_supersedes_the_older_approval(
+    ledger: SqlLedger,
+) -> None:
+    first = await _end(ledger, "a", ACTIONS)
+
+    noop = await _end(ledger, "a", [], delivery="a-2")
+
+    assert noop.superseded_approval_ids == (first.approval_id,)
+    [approval] = await _rows(ledger, s.approvals)
+    assert (approval["state"], approval["expired_reason"]) == ("expired", "superseded")
+
+
+async def test_a_newer_run_that_fails_leaves_the_older_approval_pending(
+    ledger: SqlLedger,
+) -> None:
+    await _end(ledger, "a", ACTIONS)
+    await queue_run(ledger, "a", worst=10, delivery="a-2")
+    async with ledger.transaction() as session:
+        claimed = await session.claim_next_run("w-1", T0, T0 + EXPIRY, DAY, 1_000)
+    assert isinstance(claimed, Claimed)
+    async with ledger.transaction() as session:
+        await session.write_run_result(
+            FencedRef(claimed.run.id, claimed.fencing_token),
+            RunResult("failed", claimed.attempt_no, failure_reason="error"),
+        )
+
+    [approval] = await _rows(ledger, s.approvals)
+    assert approval["state"] == "pending"
+
+
 async def test_approve_creates_one_execution_per_action_with_random_keys(
     ledger: SqlLedger, contract_clock: ControllableClock
 ) -> None:
@@ -311,3 +341,80 @@ async def test_resolution_conflicts_unless_reconciliation_required(
         await service.resolve_reconciliation(execution_id, "not_applied", OPERATOR, None)
     with pytest.raises(NotFound):
         await service.resolve_reconciliation(99, "applied", OPERATOR, None)
+
+
+async def test_every_resolution_is_kept_with_the_attempt_it_settles(
+    ledger: SqlLedger, contract_clock: ControllableClock
+) -> None:
+    execution_id = await _blocked_execution(ledger, contract_clock)
+    service = _service(ledger, contract_clock)
+    x = s.executions
+    await service.resolve_reconciliation(execution_id, "not_applied", OPERATOR, "not there")
+    async with ledger.engine.begin() as conn:
+        await conn.execute(
+            x.update()
+            .where(x.c.id == execution_id)
+            .values(state="reconciliation_required", attempt_count=1)
+        )
+    await contract_clock.advance(5)
+    await service.resolve_reconciliation(
+        execution_id, "applied", DeciderIdentity("api", "ops"), None
+    )
+
+    kept = [
+        (r["attempt_no"], r["resolution"], r["decider"], r["reason"], r["resolved_at"])
+        for r in await _rows(ledger, s.execution_resolutions)
+    ]
+    assert kept == [
+        (0, "not_applied", "cli:ben", "not there", T0),
+        (1, "applied", "api:ops", None, T0 + 5_000_000),
+    ]
+
+
+@pytest.mark.parametrize("state", ["reconciliation_required", "pending", "lost"])
+async def test_abandon_ends_the_action_and_the_rest_of_its_plan(
+    ledger: SqlLedger, contract_clock: ControllableClock, state: str
+) -> None:
+    execution_id = await _blocked_execution(ledger, contract_clock)
+    x = s.executions
+    if state != "reconciliation_required":
+        values: dict[str, Any] = {"state": "pending"}
+        if state == "lost":
+            values = {"state": "in_progress", "lease_owner": "gone", "lease_expires_at": T0 - 1}
+        async with ledger.engine.begin() as conn:
+            await conn.execute(x.update().where(x.c.id == execution_id).values(**values))
+
+    view = await _service(ledger, contract_clock).resolve_reconciliation(
+        execution_id, "abandoned", OPERATOR, "outdated"
+    )
+
+    assert (view.state, view.resolution) == ("failed", "abandoned")
+    rows = await _rows(ledger, s.executions)
+    assert [(r["state"], r["outcome_reason"], r["lease_owner"]) for r in rows] == [
+        ("failed", "abandoned by an operator: outdated", None),
+        ("skipped_precondition", "earlier action abandoned", None),
+    ]
+    [kept] = await _rows(ledger, s.execution_resolutions)
+    assert (kept["resolution"], kept["decider"]) == ("abandoned", "cli:ben")
+
+
+@pytest.mark.parametrize("state", ["in_progress", "succeeded"])
+async def test_a_running_or_finished_action_cannot_be_abandoned(
+    ledger: SqlLedger, contract_clock: ControllableClock, state: str
+) -> None:
+    execution_id = await _blocked_execution(ledger, contract_clock)
+    x = s.executions
+    async with ledger.engine.begin() as conn:
+        await conn.execute(
+            x.update()
+            .where(x.c.id == execution_id)
+            .values(state=state, lease_owner="w", lease_expires_at=T0 + 1)
+        )
+
+    with pytest.raises(LedgerConflict):
+        await _service(ledger, contract_clock).resolve_reconciliation(
+            execution_id, "abandoned", OPERATOR, None
+        )
+
+    assert await _rows(ledger, s.execution_resolutions) == []
+    assert [r["state"] for r in await _rows(ledger, x)] == [state, "pending"]

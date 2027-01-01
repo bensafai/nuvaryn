@@ -12,6 +12,7 @@ from nuvaryn.governance.domain.execution_policy import (
     after_outcome,
     attempt_kind,
     backoff_s,
+    open_outcome,
 )
 
 BELOW, LIMIT = 2, 5
@@ -55,6 +56,17 @@ def test_the_reconcile_past_the_limit_never_leads_to_another_send(
     )
 
 
+def test_an_attempt_past_the_limit_that_sent_nothing_goes_back_to_the_operator() -> None:
+    def state(count: int, *, sent: bool) -> str:
+        return after_outcome(
+            "unsafe", "retryable_failure", attempt_count=count, max_attempts=LIMIT, sent=sent
+        )
+
+    assert state(LIMIT + 1, sent=False) == "reconciliation_required"
+    assert state(LIMIT + 1, sent=True) == "failed"
+    assert state(LIMIT, sent=False) == "failed"
+
+
 def test_reconciliation_required_only_for_unsafe_or_undetermined_reconcilable() -> None:
     required = {
         (effect, status)
@@ -95,6 +107,27 @@ def test_reconcile_statuses_are_refused_for_other_effect_classes() -> None:
 )
 def test_attempt_kind(effect: EffectClass, last: ReceiptStatus | None, kind: str) -> None:
     assert attempt_kind(effect, last) == kind
+
+
+@pytest.mark.parametrize(
+    ("history", "resolved", "is_open"),
+    [
+        ([], None, False),
+        ([(1, "ambiguous")], None, True),
+        ([(1, None)], None, True),  # crashed before the receipt
+        ([(1, "retryable_failure")], None, False),
+        ([(1, "ambiguous"), (2, "retryable_failure")], None, True),
+        ([(1, "ambiguous"), (2, "reconcile_undetermined")], None, True),
+        ([(1, "ambiguous"), (2, "reconciled_not_applied")], None, False),
+        ([(1, "ambiguous"), (2, "reconciled_not_applied"), (3, "ambiguous")], None, True),
+        ([(1, "ambiguous")], 1, False),
+        ([(1, "ambiguous"), (2, "ambiguous")], 1, True),
+    ],
+)
+def test_an_ambiguous_attempt_stays_open_until_it_is_settled(
+    history: list[tuple[int, ReceiptStatus | None]], resolved: int | None, is_open: bool
+) -> None:
+    assert open_outcome(history, resolved) is is_open
 
 
 def test_backoff_doubles_from_the_base_up_to_the_cap() -> None:

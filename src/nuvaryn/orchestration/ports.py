@@ -184,9 +184,21 @@ class AttemptRow:
 
 
 @dataclass(frozen=True, slots=True)
+class ResolutionRow:
+    """One operator decision. It settles the attempts up to `attempt_no`."""
+
+    attempt_no: int
+    resolution: Literal["applied", "not_applied", "abandoned"]
+    decider: str
+    reason: str | None
+    resolved_at: Micros
+
+
+@dataclass(frozen=True, slots=True)
 class ExecutionDetail:
     execution: ExecutionRow
     attempts: Sequence[AttemptRow]
+    resolutions: Sequence[ResolutionRow]
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,7 +226,7 @@ class ApprovalRow:
     agent_name: str
     work_key: str
     state: Literal["pending", "approved", "rejected", "expired"]
-    expired_reason: str | None
+    expired_reason: Literal["timeout", "superseded"] | None
     expires_at: Micros
     plan_hash: str
     decider: str | None
@@ -396,8 +408,13 @@ class LedgerReader(Protocol):
         self, *, state: str | None = None, limit: int = 50
     ) -> Sequence[TriggerEventRow]: ...
     async def list_executions(
-        self, *, state: str | None = None, approval_id: int | None = None, limit: int = 50
-    ) -> Sequence[ExecutionRow]: ...
+        self,
+        *,
+        state: str | None = None,
+        approval_id: int | None = None,
+        before: int | None = None,
+        limit: int = 50,
+    ) -> Sequence[ExecutionRow]: ...  # newest first
 
 
 class DispatchLedger(Protocol):

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from collections.abc import AsyncGenerator, Sequence
+from collections.abc import AsyncGenerator, Collection, Sequence
 from contextlib import asynccontextmanager
 from typing import Any, Literal, cast
 
@@ -25,6 +25,7 @@ from sqlalchemy import (
     or_,
     select,
     text,
+    tuple_,
     update,
 )
 from sqlalchemy.dialects import postgresql, sqlite
@@ -34,8 +35,15 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from nuvaryn.adapters.ledger import schema as s
 from nuvaryn.adapters.ledger.migrations import pending_revisions
 from nuvaryn.adapters.ledger.sqlite import READ_ONLY
-from nuvaryn.governance.domain.execution_policy import AttemptKind, NextState
-from nuvaryn.governance.ports import ClaimedExecution, ExecutionView, NewExecution, Receipt
+from nuvaryn.governance.domain.execution_policy import AttemptKind, NextState, open_outcome
+from nuvaryn.governance.ports import (
+    ClaimedExecution,
+    ExecutionChange,
+    ExecutionView,
+    NewExecution,
+    Receipt,
+    Resolution,
+)
 from nuvaryn.ingestion.domain.events import (
     Duplicate,
     IncomingEvent,
@@ -71,6 +79,7 @@ from nuvaryn.orchestration.ports import (
     PlanRow,
     PruneCounts,
     ReceiptRow,
+    ResolutionRow,
     RunDetail,
     RunEndEffects,
     RunResult,
@@ -616,7 +625,7 @@ class SqlLedgerSession:
 
     async def write_run_result(self, ref: FencedRef, result: RunResult) -> RunEndEffects:
         """Fenced run end: settle at actual cost, terminal state, processed version, history,
-        plan, and for a proposed plan a pending approval superseding older ones."""
+        plan, and for a proposed plan a pending approval. The plan supersedes older pending ones."""
         run = await self._running(ref)
         nxt = end(
             RunSnapshot(run.state, run.attempt_count, run.max_attempts, run.fencing_token),
@@ -704,20 +713,18 @@ class SqlLedgerSession:
                 .returning(p.c.id)
             )
         ).scalar_one()
+        # A newer plan replaces an older pending one, also when it says there is nothing to do.
+        rows = await self._conn.execute(
+            a.update()
+            .where(a.c.work_item_id == run.work_item_id, a.c.state == "pending")
+            .values(state="expired", expired_reason="superseded", decider="system", decided_at=now)
+            .returning(a.c.id)
+        )
+        superseded = tuple(sorted(rows.scalars()))
         if result.state != "proposed":
-            return plan_id, None, ()
+            return plan_id, None, superseded
         if result.approval_expires_at is None:
             raise ValueError("a proposed plan needs approval_expires_at")
-        superseded = (
-            await self._conn.execute(
-                a.update()
-                .where(a.c.work_item_id == run.work_item_id, a.c.state == "pending")
-                .values(
-                    state="expired", expired_reason="superseded", decider="system", decided_at=now
-                )
-                .returning(a.c.id)
-            )
-        ).scalars()
         approval_id = (
             await self._conn.execute(
                 a.insert()
@@ -731,7 +738,7 @@ class SqlLedgerSession:
                 .returning(a.c.id)
             )
         ).scalar_one()
-        return plan_id, approval_id, tuple(sorted(superseded))
+        return plan_id, approval_id, superseded
 
     async def approval(self, approval_id: int) -> ApprovalRow:
         row = await self._one(ApprovalRow, _approvals().where(s.approvals.c.id == approval_id))
@@ -792,37 +799,78 @@ class SqlLedgerSession:
     async def resolve_execution(
         self,
         execution_id: int,
-        resolution: Literal["applied", "not_applied"],
+        resolution: Resolution,
         decider: str,
         reason: str | None,
         now: Micros,
-    ) -> ExecutionView:
-        """Operator CAS from `reconciliation_required`."""
-        x = s.executions
-        values: dict[str, Any] = {
-            "state": "succeeded" if resolution == "applied" else "pending",
-            "resolution": resolution,
-            "resolved_by": decider,
-            "resolved_at": now,
-            "outcome_reason": reason,
-            "updated_at": now,
-        }
+    ) -> tuple[ExecutionView, Sequence[ExecutionChange]]:
+        """Operator CAS from `reconciliation_required`. `abandoned` also ends an action that waits
+        or whose holder is gone, together with every later one of its plan."""
+        x, log = s.executions, s.execution_resolutions
+        values: dict[str, Any] = {"updated_at": now}
+        allowed: ColumnElement[bool] = x.c.state == "reconciliation_required"
+        if resolution == "abandoned":
+            values |= {
+                "state": "failed",
+                "outcome_reason": "abandoned by an operator" + (f": {reason}" if reason else ""),
+                "lease_owner": None,
+                "lease_expires_at": None,
+            }
+            allowed = or_(
+                allowed,
+                x.c.state == "pending",
+                and_(x.c.state == "in_progress", x.c.lease_expires_at < now),
+            )
+        else:
+            values |= {
+                "state": "succeeded" if resolution == "applied" else "pending",
+                "resolution": resolution,
+                "resolved_by": decider,
+                "resolved_at": now,
+                "outcome_reason": reason,
+            }
         if resolution == "not_applied":
             values["next_retry_at"] = now
         row = (
             await self._conn.execute(
                 x.update()
-                .where(x.c.id == execution_id, x.c.state == "reconciliation_required")
+                .where(x.c.id == execution_id, allowed)
                 .values(**values)
-                .returning(x.c.id, x.c.state, x.c.resolution)
+                .returning(
+                    x.c.state,
+                    x.c.plan_id,
+                    x.c.action_index,
+                    x.c.action_type,
+                    x.c.attempt_count,
+                    x.c.external_ref,
+                )
             )
         ).first()
-        if row is not None:
-            return ExecutionView(row.id, row.state, row.resolution)
-        found = await self._conn.execute(select(x.c.id).where(x.c.id == execution_id))
-        if found.first() is None:
-            raise NotFound(f"execution {execution_id}")
-        raise LedgerConflict(f"execution {execution_id} is not reconciliation_required")
+        if row is None:
+            found = await self._conn.execute(select(x.c.id).where(x.c.id == execution_id))
+            if found.first() is None:
+                raise NotFound(f"execution {execution_id}")
+            raise LedgerConflict(f"execution {execution_id} cannot be resolved as {resolution}")
+        await self._conn.execute(
+            log.insert().values(
+                execution_id=execution_id,
+                attempt_no=row.attempt_count,
+                resolution=resolution,
+                decider=decider,
+                reason=reason,
+                resolved_at=now,
+            )
+        )
+        changes: list[ExecutionChange] = []
+        if resolution != "not_applied":
+            changes.append(
+                ExecutionChange(execution_id, row.action_type, row.state, row.external_ref)
+            )
+        if resolution == "abandoned":
+            changes += await self._skip_later(
+                row.plan_id, row.action_index, "earlier action abandoned", now
+            )
+        return ExecutionView(execution_id, row.state, resolution), changes
 
     async def prune_content(self, now: Micros, days: int, *, dry_run: bool = False) -> PruneCounts:
         """Clears content past retention with the conditions of domain/retention.py.
@@ -841,7 +889,12 @@ class SqlLedgerSession:
         )
         pending_approval = (
             select(s.approvals.c.id)
-            .where(s.approvals.c.plan_id == p.c.id, s.approvals.c.state == "pending")
+            .where(
+                s.approvals.c.plan_id == p.c.id,
+                s.approvals.c.state == "pending",
+                # A dry run leaves the overdue ones pending, which the statement below expires.
+                *([s.approvals.c.expires_at > now] if dry_run else []),
+            )
             .exists()
         )
         holding_execution = (
@@ -865,6 +918,11 @@ class SqlLedgerSession:
                 {"content": None, "conclusion": None},
             ),
         ]
+        if not dry_run:
+            # Takes the approval's row lock: an approval under way either fails after this or has
+            # its executions in place before the plans are checked.
+            due = select(p.c.id).where(p.c.run_id.in_(old_runs), p.c.content_pruned_at.is_(None))
+            await self._expire_overdue(now, s.approvals.c.plan_id.in_(due))
         counts: list[int] = []
         for table, where, cleared in targets:
             where = [table.c.content_pruned_at.is_(None), *where]
@@ -903,19 +961,28 @@ class SqlLedgerSession:
         return [run_id for run_id in created if run_id is not None]
 
     async def expire_pending_approvals(self, now: Micros) -> Sequence[int]:
+        return await self._expire_overdue(now)
+
+    async def _expire_overdue(self, now: Micros, *only: ColumnElement[bool]) -> Sequence[int]:
         a = s.approvals
         rows = await self._conn.execute(
             a.update()
-            .where(a.c.state == "pending", a.c.expires_at <= now)
+            .where(a.c.state == "pending", a.c.expires_at <= now, *only)
             .values(state="expired", expired_reason="timeout", decider="system", decided_at=now)
             .returning(a.c.id)
         )
         return sorted(rows.scalars())
 
     async def claim_next_execution(
-        self, worker: str, now: Micros, lease_until: Micros
+        self,
+        worker: str,
+        now: Micros,
+        lease_until: Micros,
+        *,
+        actions: Collection[tuple[str, str]] | None = None,
     ) -> ClaimedExecution | None:
-        """Oldest claimable action of an approved plan whose earlier actions all succeeded."""
+        """Oldest claimable action of an approved plan whose earlier actions all succeeded, once
+        every older approved plan of its work item has finished."""
         x, a, p, r = s.executions, s.approvals, s.plans, s.runs
         earlier = x.alias("earlier")
         blocked = (
@@ -924,6 +991,19 @@ class SqlLedgerSession:
                 earlier.c.plan_id == x.c.plan_id,
                 earlier.c.action_index < x.c.action_index,
                 earlier.c.state != "succeeded",
+            )
+            .exists()
+        )
+        older_a, older_x = a.alias("older_a"), x.alias("older_x")
+        # An older approval is decided before a newer plan of its work item exists, or superseded.
+        older_plan_open = (
+            select(older_x.c.id)
+            .join(older_a, older_a.c.id == older_x.c.approval_id)
+            .where(
+                older_a.c.work_item_id == a.c.work_item_id,
+                older_a.c.state == "approved",
+                older_a.c.id < a.c.id,
+                older_x.c.state.in_(PLAN_HOLDING_EXECUTIONS),
             )
             .exists()
         )
@@ -939,10 +1019,13 @@ class SqlLedgerSession:
                     and_(x.c.state == "in_progress", x.c.lease_expires_at < now),
                 ),
                 ~blocked,
+                ~older_plan_open,
             )
             .order_by(x.c.id)
             .limit(1)
         )
+        if actions is not None:
+            stmt = stmt.where(tuple_(r.c.agent_name, x.c.action_type).in_(list(actions)))
         if self._postgres:
             stmt = stmt.with_for_update(skip_locked=True, key_share=True, of=x)
         row = (await self._conn.execute(stmt)).mappings().first()
@@ -967,23 +1050,24 @@ class SqlLedgerSession:
         if claimed.rowcount == 0:
             return None  # another executor claimed it first
         t, rc = s.execution_attempts, s.execution_receipts
-        last = (
+        history = (
             await self._conn.execute(
-                select(t.c.id, t.c.kind, rc.c.status)
+                select(t.c.id, t.c.attempt_no, t.c.kind, rc.c.status)
                 .outerjoin(rc, rc.c.attempt_id == t.c.id)
                 .where(t.c.execution_id == row["id"])
-                .order_by(t.c.attempt_no.desc())
-                .limit(1)
+                .order_by(t.c.attempt_no)
             )
-        ).first()
+        ).all()
+        last = history[-1] if history else None
         last_status = None if last is None else last.status
-        if row["resolution"] == "not_applied" and last_status in (
-            "ambiguous",
-            "reconcile_undetermined",
-        ):
-            # The operator determined the effect is absent: send, do not reconcile. Only
-            # the pre-resolution attempt can match: resolution needs exhausted attempts, so a later
-            # attempt is past the limit, where an open outcome ends in reconciliation_required.
+        log = s.execution_resolutions
+        resolved_no = (
+            await self._conn.execute(
+                select(func.max(log.c.attempt_no)).where(log.c.execution_id == row["id"])
+            )
+        ).scalar_one()
+        if last is not None and resolved_no is not None and last.attempt_no <= resolved_no:
+            # The operator determined the effect is absent: send, do not reconcile.
             last_status = "reconciled_not_applied"
         action = row["content"]["actions"][row["action_index"]]
         orphan = last if last is not None and last.status is None else None
@@ -1000,6 +1084,7 @@ class SqlLedgerSession:
             last_status=last_status,
             orphan_attempt_id=orphan.id if orphan is not None else None,
             orphan_kind=orphan.kind if orphan is not None else None,
+            open_outcome=open_outcome([(h.attempt_no, h.status) for h in history], resolved_no),
         )
 
     async def begin_attempt(
@@ -1043,7 +1128,7 @@ class SqlLedgerSession:
         state: NextState,
         next_retry_at: Micros | None,
         now: Micros,
-    ) -> None:
+    ) -> Sequence[ExecutionChange]:
         values: dict[str, Any] = {
             "state": state,
             "outcome_reason": receipt.error,
@@ -1059,11 +1144,14 @@ class SqlLedgerSession:
         await self._fenced_update(
             s.executions, ref, s.executions.c.state == "in_progress", **values
         )
+        skipped: Sequence[ExecutionChange] = ()
         if state == "failed":  # the later actions wait for a success that cannot come any more
             x = s.executions
             stmt = select(x.c.plan_id, x.c.action_index).where(x.c.id == ref.id)
             row = (await self._conn.execute(stmt)).one()
-            await self._skip_later(row.plan_id, row.action_index, "earlier action failed", now)
+            skipped = await self._skip_later(
+                row.plan_id, row.action_index, "earlier action failed", now
+            )
         await self._conn.execute(
             s.execution_receipts.insert().values(
                 attempt_id=attempt_id,
@@ -1073,6 +1161,7 @@ class SqlLedgerSession:
                 error=receipt.error,
             )
         )
+        return skipped
 
     async def heartbeat_execution(self, ref: FencedRef, lease_until: Micros) -> None:
         x = s.executions
@@ -1084,7 +1173,9 @@ class SqlLedgerSession:
             x, ref, x.c.state == "in_progress", lease_owner=None, lease_expires_at=now - 1
         )
 
-    async def skip_precondition(self, ref: FencedRef, reason: str, now: Micros) -> None:
+    async def skip_precondition(
+        self, ref: FencedRef, reason: str, now: Micros
+    ) -> Sequence[ExecutionChange]:
         x = s.executions
         row = (
             await self._conn.execute(
@@ -1106,16 +1197,35 @@ class SqlLedgerSession:
         ).first()
         if row is None:
             raise StaleFencingToken(f"executions {ref.id} token {ref.fencing_token}")
-        await self._skip_later(row.plan_id, row.action_index, "earlier precondition failed", now)
+        return await self._skip_later(
+            row.plan_id, row.action_index, "earlier precondition failed", now
+        )
 
-    async def _skip_later(self, plan_id: int, index: int, reason: str, now: Micros) -> None:
+    async def require_reconciliation(self, ref: FencedRef, reason: str, now: Micros) -> None:
+        x = s.executions
+        await self._fenced_update(
+            x,
+            ref,
+            x.c.state == "in_progress",
+            state="reconciliation_required",
+            outcome_reason=reason,
+            lease_owner=None,
+            lease_expires_at=None,
+            updated_at=now,
+        )
+
+    async def _skip_later(
+        self, plan_id: int, index: int, reason: str, now: Micros
+    ) -> list[ExecutionChange]:
         """End every later pending action of the plan."""
         x = s.executions
-        await self._conn.execute(
+        rows = await self._conn.execute(
             x.update()
             .where(x.c.plan_id == plan_id, x.c.action_index > index, x.c.state == "pending")
             .values(state="skipped_precondition", outcome_reason=reason, updated_at=now)
+            .returning(x.c.id, x.c.action_type, x.c.state)
         )
+        return sorted((ExecutionChange(*row) for row in rows), key=lambda change: change.id)
 
     async def save_transcript(self, ref: FencedRef, messages_json: bytes) -> None:
         run = await self._running(ref)
@@ -1237,7 +1347,9 @@ class SqlLedgerReader:
         executions: list[ExecutionDetail] = []
         if approvals:
             a, r = s.execution_attempts, s.execution_receipts
-            for execution in await self.list_executions(approval_id=approvals[0].id, limit=10**6):
+            log = s.execution_resolutions
+            found = await self.list_executions(approval_id=approvals[0].id, limit=10**6)
+            for execution in reversed(found):  # plan order
                 rows = await self._conn.execute(
                     select(
                         a.c.attempt_no,
@@ -1265,7 +1377,13 @@ class SqlLedgerReader:
                     )
                     for m in rows
                 ]
-                executions.append(ExecutionDetail(execution, attempts))
+                resolutions = await self._all(
+                    ResolutionRow,
+                    select(*_columns(log, ResolutionRow))
+                    .where(log.c.execution_id == execution.id)
+                    .order_by(log.c.id),
+                )
+                executions.append(ExecutionDetail(execution, attempts, resolutions))
         return RunDetail(
             run=runs[0],
             history=history,
@@ -1335,10 +1453,18 @@ class SqlLedgerReader:
         return await self._all(TriggerEventRow, stmt)
 
     async def list_executions(
-        self, *, state: str | None = None, approval_id: int | None = None, limit: int = 50
+        self,
+        *,
+        state: str | None = None,
+        approval_id: int | None = None,
+        before: int | None = None,
+        limit: int = 50,
     ) -> Sequence[ExecutionRow]:
+        """Newest first. `before` is the keyset cursor: only executions with a smaller id."""
         x = s.executions
-        stmt = select(*_columns(x, ExecutionRow)).order_by(x.c.id).limit(limit)
+        stmt = select(*_columns(x, ExecutionRow)).order_by(x.c.id.desc()).limit(limit)
+        if before is not None:
+            stmt = stmt.where(x.c.id < before)
         if state is not None:
             stmt = stmt.where(x.c.state == state)
         if approval_id is not None:

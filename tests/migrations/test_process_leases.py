@@ -11,7 +11,7 @@ from alembic import command
 from sqlalchemy import Connection, inspect
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from nuvaryn.adapters.ledger.migrations import VERSION_TABLE, alembic_config, upgrade_head
+from nuvaryn.adapters.ledger.migrations import VERSION_TABLE, alembic_config
 from nuvaryn.testing.databases import Database, database_url, engine_for
 
 
@@ -53,7 +53,7 @@ async def test_0002_adds_process_leases_and_leaves_other_tables_alone(
     async with engine.begin() as conn:
         await conn.run_sync(_upgrade_to, "0001")
         before = await conn.run_sync(_schema)
-    await upgrade_head(engine)
+        await conn.run_sync(_upgrade_to, "0002")
     async with engine.connect() as conn:
         after = await conn.run_sync(_schema)
 

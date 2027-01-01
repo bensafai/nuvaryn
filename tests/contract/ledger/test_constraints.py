@@ -40,6 +40,7 @@ CHECK_CASES: list[tuple[str, dict[str, Any], str]] = [
     ("executions", {"resolution": "perhaps"}, "ck_executions_resolution"),
     ("execution_attempts", {"kind": "poke"}, "ck_execution_attempts_kind"),
     ("execution_receipts", {"status": "fine"}, "ck_execution_receipts_status"),
+    ("execution_resolutions", {"resolution": "x"}, "ck_execution_resolutions_resolution"),
 ]
 
 # (table, overrides for a copy of the seeded row, constraint name)

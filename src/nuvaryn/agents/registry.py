@@ -23,6 +23,7 @@ from nuvaryn.agents.contract import (
     Plan,
     RunLimits,
 )
+from nuvaryn.agents.domain.contract import EffectClass
 from nuvaryn.agents.domain.contract import binds as binds
 from nuvaryn.settings import Settings
 from nuvaryn.settings.sources import Provenance
@@ -99,6 +100,18 @@ def load_registry(
     if issues:
         raise RegistryError(issues)
     return {contract.name: _register(contract) for contract in contracts}
+
+
+def declared_effect_classes(settings: Settings, agent: str) -> dict[str, EffectClass]:
+    """Action type -> effect class from the contract of AGENT, enabled or not, because an approval
+    fixes the class. Only this contract is loaded. Empty for an agent that is not configured."""
+    entry = settings.agents.entries.get(agent)
+    if entry is None:
+        return {}
+    loaded = _load_contract(agent, entry.contract)
+    if isinstance(loaded, CheckIssue):
+        raise RegistryError([loaded])
+    return {action.type: action.effect_class for action in loaded.actions}
 
 
 def executor_instance(executor: object, settings: Settings) -> Any:

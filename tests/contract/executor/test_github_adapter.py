@@ -219,6 +219,19 @@ async def test_a_rate_limit_is_retried_after_the_wait_github_asks_for(
         assert isinstance(result, RetryableFailure)
         assert result.retry_after_s == pytest.approx(wait_s, abs=5)  # pyright: ignore[reportUnknownMemberType]
 
+    looked_up = await GitHubCommentExecutor(_answering(response)).reconcile(COMMENT, _ctx())
+    assert isinstance(looked_up, Undetermined)
+    assert looked_up.retry_after_s == pytest.approx(wait_s, abs=5)  # pyright: ignore[reportUnknownMemberType]
+
+
+async def test_reconcile_reads_every_page_of_comments(github: FakeGitHub) -> None:
+    executor = GitHubCommentExecutor(_clients(github))
+    for n in range(100):
+        await executor.send(COMMENT, _ctx(f"{n:032x}"))
+    await executor.send(COMMENT, _ctx("f" * 32))
+
+    assert isinstance(await executor.reconcile(COMMENT, _ctx("f" * 32)), Applied)
+
 
 async def test_an_unreadable_precondition_is_retryable_and_skips_nothing(
     github: FakeGitHub,
@@ -237,3 +250,14 @@ async def test_reconcile_skips_a_comment_without_a_user(github: FakeGitHub) -> N
     await comment.send(COMMENT, _ctx("a" * 32))
 
     assert isinstance(await comment.reconcile(COMMENT, _ctx("a" * 32)), Applied)
+
+
+async def test_an_error_keeps_the_whole_answer_so_that_secrets_can_be_found_in_it() -> None:
+    body = "x" * 190 + "write-token-that-a-proxy-echoes"  # crosses the 200th character
+
+    result = await GitHubLabelExecutor(_answering(httpx.Response(400, text=body))).send(
+        LABELS, _ctx()
+    )
+
+    assert isinstance(result, PermanentFailure)
+    assert "write-token-that-a-proxy-echoes" in result.error

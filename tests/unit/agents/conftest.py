@@ -22,6 +22,7 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.toolsets import ApprovalRequiredToolset, ExternalToolset, FunctionToolset
 
 from nuvaryn.agents.contract import Plan
+from nuvaryn.governance.ports import ExecutorAdapter
 
 
 class AddLabel(BaseModel):
@@ -135,6 +136,10 @@ class LabelExecutor:
 
     async def check_preconditions(self, params, ctx): ...
 
+    async def send(self, params, ctx): ...
+
+
+class InheritingExecutor(ExecutorAdapter):
     async def send(self, params, ctx): ...
 
 

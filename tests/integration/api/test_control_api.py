@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import contextlib
+from collections.abc import AsyncGenerator, AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 import httpx
 import pytest
 
+from integration.conftest import declare_reconcilable_and_disable
 from integration.test_executor_protocol import _approve, _loop, _rows, _settings  # pyright: ignore[reportPrivateUsage]
 from integration.test_restart_survival import _propose  # pyright: ignore[reportPrivateUsage]
 from integration.test_run_limits import T0  # pyright: ignore[reportPrivateUsage]
@@ -36,6 +38,12 @@ class Api:
 
 @pytest.fixture
 async def api(project: Path) -> AsyncIterator[Api]:
+    async with _serve(project) as served:
+        yield served
+
+
+@contextlib.asynccontextmanager
+async def _serve(project: Path) -> AsyncGenerator[Api]:
     tokens = {
         "viewer": {"scope": "read", "values": ["r-1"]},
         "ops": {"scope": "approve", "values": ["a-1"]},
@@ -153,6 +161,16 @@ async def test_reconciliation_is_resolved_over_the_api(api: Api) -> None:
     mail.send_results.append(Ambiguous("connection reset"))
     assert await _loop(api.ledger, api.clock, api.project, [mail, note]).run_once() == ids[0]
 
+    waiting = await api.client.get("/api/v1/executions?state=reconciliation_required", headers=OPS)
+    assert [x["id"] for x in waiting.json()["items"]] == [ids[0]]
+    page = await api.client.get("/api/v1/executions?limit=1", headers=OPS)
+    assert ([x["id"] for x in page.json()["items"]], page.json()["next_cursor"]) == (
+        [ids[1]],
+        ids[1],
+    )
+    rest = await api.client.get(f"/api/v1/executions?cursor={ids[1]}", headers=OPS)
+    assert [x["id"] for x in rest.json()["items"]] == [ids[0]]
+
     blocked = await api.client.post(
         f"/api/v1/executions/{ids[1]}/resolution", json={"resolution": "applied"}, headers=OPS
     )
@@ -170,6 +188,13 @@ async def test_reconciliation_is_resolved_over_the_api(api: Api) -> None:
         "/api/v1/executions/999/resolution", json={"resolution": "applied"}, headers=OPS
     )
     assert (missing.status_code, _code(missing)) == (404, "not_found")
+
+    abandon = {"resolution": "abandoned", "reason": "outdated"}
+    path = f"/api/v1/executions/{ids[1]}/resolution"
+    ended = await api.client.post(path, json=abandon, headers=OPS)
+    assert (ended.status_code, ended.json()["state"]) == (200, "failed")
+    again = await api.client.post(path, json=abandon, headers=OPS)
+    assert (again.status_code, _code(again)) == (409, "not_abandonable")
 
 
 async def test_dispatch_is_idempotent_and_the_event_can_be_read(api: Api) -> None:
@@ -259,3 +284,19 @@ async def test_a_number_no_ledger_column_holds_is_a_422(
     )
 
     assert (response.status_code, _code(response)) == (422, "validation_error")
+
+
+async def test_approving_for_a_disabled_agent_keeps_its_declared_effect_class(
+    project: Path,
+) -> None:
+    declare_reconcilable_and_disable(project)
+    async with _serve(project) as api:
+        approval_id, digest = await _propose(api.ledger, "b", "triage")
+        decided = await api.client.post(
+            f"/api/v1/approvals/{approval_id}/decision",
+            json={"decision": "approve", "plan_hash": digest},
+            headers=OPS,
+        )
+        assert decided.status_code == 200, decided.text
+        [execution] = await _rows(api.ledger, s.executions)
+    assert execution["effect_class"] == "reconcilable"

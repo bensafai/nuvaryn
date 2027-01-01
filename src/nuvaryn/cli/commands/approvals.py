@@ -6,8 +6,8 @@ The CLI decides through the same `LedgerApprovalService` as the control API.
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import asdict, replace
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
@@ -16,13 +16,12 @@ import typer
 
 from nuvaryn import hooks
 from nuvaryn.adapters.ledger.repo import SqlLedger
-from nuvaryn.agents.registry import RegistryError, load_registry
+from nuvaryn.agents.registry import RegistryError, declared_effect_classes
 from nuvaryn.cli.errors import ExitCode, fail
 from nuvaryn.cli.main import CliState
-from nuvaryn.governance.domain.approval import ApprovalSnapshot, effective_state
 from nuvaryn.governance.domain.execution_policy import EffectClass
 from nuvaryn.governance.ports import ApprovalConflict, DeciderIdentity
-from nuvaryn.governance.service import LedgerApprovalService
+from nuvaryn.governance.service import LedgerApprovalService, effective
 from nuvaryn.orchestration.ports import ApprovalRow
 from nuvaryn.runtime.clock import SystemClock
 from nuvaryn.runtime.roles import PendingMigrations, ledger_engine, require_current_schema
@@ -61,7 +60,7 @@ def run_ledger[T](state: CliState, work: Callable[[SqlLedger, Settings], Awaitab
     except NotFound as exc:
         fail(ExitCode.NOT_FOUND, f"not found: {exc}")
     except ApprovalConflict as exc:
-        fail(ExitCode.CONFLICT, f"conflict: {exc.reason}")
+        fail(ExitCode.CONFLICT, f"conflict: {exc}")
 
 
 def decider(settings: Settings) -> DeciderIdentity:
@@ -90,10 +89,16 @@ def _time(t: Micros | None) -> str:
     return "-" if t is None else datetime.fromtimestamp(t / 1_000_000, UTC).isoformat()
 
 
-def _effective(row: ApprovalRow, now: Micros) -> ApprovalRow:
-    """The row with its effective state, as the control API shows it."""
-    snapshot = ApprovalSnapshot(row.state, row.expires_at, row.plan_hash)
-    return replace(row, state=effective_state(snapshot, now))
+def note_limit(rows: Sequence[object], limit: int) -> None:
+    if len(rows) == limit:
+        typer.echo(f"showing the newest {limit}, there may be more: raise --limit", err=True)
+
+
+Limit = Annotated[int, typer.Option("--limit", min=1, max=1000)]
+
+
+def state_text(row: ApprovalRow) -> str:
+    return f"{row.state}: {row.expired_reason}" if row.expired_reason else row.state
 
 
 def _echo(state: CliState, data: Any, text: str) -> None:
@@ -107,6 +112,7 @@ def list_(
         str | None, typer.Option("--state", help="pending, approved, …")
     ] = None,
     agent: Annotated[str | None, typer.Option("--agent")] = None,
+    limit: Limit = 50,
 ) -> None:
     """List approvals, newest first."""
     state: CliState = ctx.obj
@@ -115,10 +121,13 @@ def list_(
 
     async def work(ledger: SqlLedger, _: Settings) -> list[ApprovalRow]:
         async with ledger.reader() as reader:
-            rows = await reader.list_approvals(state=state_filter, agent=agent, now=now)
-        return [_effective(r, now) for r in rows]
+            rows = await reader.list_approvals(
+                state=state_filter, agent=agent, limit=limit, now=now
+            )
+        return [effective(r, now) for r in rows]
 
     rows = run_ledger(state, work)
+    note_limit(rows, limit)
     lines = [
         f"{r.id}\t{r.state}\t{r.agent_name}\t{printable(r.work_key)}\t{r.plan_hash}"
         f"\t{_time(r.expires_at)}"
@@ -139,13 +148,13 @@ def show(ctx: typer.Context, approval_id: RowId) -> None:
 
     async def work(ledger: SqlLedger, _: Settings) -> ApprovalRow:
         async with ledger.reader() as reader:
-            return _effective(await reader.get_approval(approval_id), SystemClock().now())
+            return effective(await reader.get_approval(approval_id), SystemClock().now())
 
     row = run_ledger(state, work)
     content = row.content or {}
     text = "\n".join(
         [
-            f"approval: {row.id} ({row.state})",
+            f"approval: {row.id} ({state_text(row)})",
             f"agent: {row.agent_name}",
             f"work-key: {printable(row.work_key)}",
             f"run: {row.run_id}",
@@ -172,14 +181,12 @@ def _decide(
     async def work(ledger: SqlLedger, settings: Settings) -> str:
         classes: dict[str, dict[str, EffectClass]] = {}
         if decision == "approve":
+            async with ledger.reader() as reader:
+                agent = (await reader.get_approval(approval_id)).agent_name
             try:
-                registry = load_registry(settings)
+                classes = {agent: declared_effect_classes(settings, agent)}
             except RegistryError as exc:
                 fail(ExitCode.FAILED, str(exc))
-            classes = {
-                name: {a.type: a.effect_class for a in reg.contract.actions}
-                for name, reg in registry.items()
-            }
         # this process decides, so it also fires `approval_decided`
         hooks.configure(settings.hooks.module, timeout_s=settings.hooks.timeout_s)
         view = await service(ledger, settings, classes).decide(

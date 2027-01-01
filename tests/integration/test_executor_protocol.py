@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import itertools
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any, cast
@@ -12,6 +13,7 @@ import pytest
 from pydantic_ai.models import override_allow_model_requests
 from sqlalchemy import select
 
+from nuvaryn import hooks
 from nuvaryn.adapters.ledger import schema as s
 from nuvaryn.adapters.ledger.repo import SqlLedger
 from nuvaryn.adapters.mock.executor import MockExecutor, SimulatedCrash
@@ -21,8 +23,11 @@ from nuvaryn.governance.domain.plan_hash import plan_hash
 from nuvaryn.governance.executor_loop import ExecutorLoop
 from nuvaryn.governance.ports import (
     Ambiguous,
+    Applied,
     DeciderIdentity,
     ExecutionContext,
+    PermanentFailure,
+    PreconditionResult,
     RetryableFailure,
     SendResult,
     Success,
@@ -576,3 +581,297 @@ async def test_a_numeric_external_reference_is_recorded_as_text(
 
     [row] = await _rows(ledger, s.executions)
     assert (row["state"], row["external_ref"]) == ("succeeded", "4711")
+
+
+@pytest.mark.parametrize("ambiguous", [False, True])
+async def test_a_plan_of_a_disabled_agent_waits_until_the_agent_is_loaded_again(
+    ledger: SqlLedger, project: Path, ambiguous: bool
+) -> None:
+    clock = ControllableClock(T0)
+    sync = MockExecutor("sync", effect_class="reconcilable")
+    [execution_id] = await _approve(ledger, clock, [sync])
+    if ambiguous:
+        sync.send_results.append(Ambiguous("connection reset"))
+        assert await _loop(ledger, clock, project, [sync]).run_once() == execution_id
+        await clock.advance(BACKOFF_S)
+
+    assert await _loop(ledger, clock, project, []).run_once() is None
+    assert (await _rows(ledger, s.executions))[0]["state"] == "pending"
+
+    loop = _loop(ledger, clock, project, [sync])
+    while await loop.run_once() is not None:
+        await clock.advance(BACKOFF_S * 2)
+    assert (await _rows(ledger, s.executions))[0]["state"] == "succeeded"
+
+
+async def test_the_operator_abandons_a_blocked_plan_and_the_next_one_runs(
+    ledger: SqlLedger, project: Path
+) -> None:
+    clock = ControllableClock(T0)
+    mail = MockExecutor("mail", effect_class="unsafe")
+    note = MockExecutor("note")
+    ids = await _approve(ledger, clock, [mail, note])
+    mail.send_results.append(Ambiguous("connection reset"))
+    loop = _loop(ledger, clock, project, [mail, note])
+    await loop.run_once()
+
+    resolve = ["executions", "resolve", str(ids[0])]
+    code, out, _ = run_cli(project, "executions", "list", "--state", "reconciliation_required")
+    assert out.split("\t") == [
+        str(ids[0]),
+        "reconciliation_required",
+        "mail",
+        "approval 1",
+        "connection reset\n",
+    ]
+    assert run_cli(project, *resolve, "--abandon", "--applied")[0] == 2
+    code, out, err = run_cli(project, *resolve, "--abandon", "--reason", "outdated")
+    assert (code, out.split()) == (0, [str(ids[0]), "failed"]), err
+    assert run_cli(project, *resolve, "--abandon")[0] == 6
+
+    assert await loop.run_once() is None
+    assert [r["state"] for r in await _rows(ledger, s.executions)] == [
+        "failed",
+        "skipped_precondition",
+    ]
+    assert note.sends == []
+    text = run_cli(project, "runs", "show", "1")[1]
+    assert "  reason: abandoned by an operator: outdated" in text
+    assert "  attempt 1 send -> ambiguous (connection reset)" in text
+    assert "  abandoned after attempt 1 by cli:" in text
+
+
+class _Closes(MockExecutor):
+    """Closes an issue whose precondition is that it is open: success makes the check fail."""
+
+    async def check_preconditions(self, params: Any, ctx: ExecutionContext) -> Any:
+        return PreconditionResult(not self.sends, "issue is closed")
+
+
+@pytest.mark.parametrize("failure_between", [False, True])
+@pytest.mark.parametrize(
+    ("flag", "states"),
+    [
+        ("--applied", ["succeeded", "succeeded"]),
+        ("--not-applied", ["skipped_precondition", "skipped_precondition"]),
+    ],
+)
+async def test_a_false_precondition_after_an_ambiguous_attempt_needs_the_operator(
+    ledger: SqlLedger, project: Path, flag: str, states: list[str], failure_between: bool
+) -> None:
+    clock = ControllableClock(T0)
+    close, note = _Closes("close"), MockExecutor("note")
+    ids = await _approve(ledger, clock, [close, note])
+    close.send_results.append(Ambiguous("response lost"))
+    loop = _loop(ledger, clock, project, [close, note])
+    await loop.run_once()
+    await clock.advance(BACKOFF_S)
+    if failure_between:  # a check that cannot be evaluated does not settle the ambiguous send
+        flaky = MockExecutor("close")
+        flaky.check_preconditions = _rate_limited  # type: ignore[method-assign]
+        await _loop(ledger, clock, project, [flaky, note]).run_once()
+        await clock.advance(600)
+
+    assert await loop.run_once() == ids[0]
+    first, second = await _rows(ledger, s.executions)
+    assert (first["state"], second["state"]) == ("reconciliation_required", "pending")
+    assert first["outcome_reason"] == (
+        "an earlier attempt may have taken effect, now: issue is closed"
+    )
+    assert len(close.sends) == 1
+
+    assert run_cli(project, "executions", "resolve", str(ids[0]), flag)[0] == 0
+    while await loop.run_once() is not None:
+        pass
+    assert [r["state"] for r in await _rows(ledger, s.executions)] == states
+    assert len(close.sends) == 1
+
+
+@pytest.fixture
+async def executed() -> AsyncIterator[list[tuple[int, str]]]:
+    """Every (execution id, state) the `action_executed` hook reports."""
+    seen: list[tuple[int, str]] = []
+
+    @hooks.on("action_executed")
+    async def record(event: hooks.ActionExecuted) -> None:  # pyright: ignore[reportUnusedFunction]
+        seen.append((event.execution_id, event.state))
+
+    yield seen
+    hooks.reset()
+
+
+@pytest.mark.parametrize("cause", ["failed", "skipped_precondition"])
+async def test_the_hook_reports_the_actions_an_earlier_one_takes_down(
+    ledger: SqlLedger, project: Path, executed: list[tuple[int, str]], cause: str
+) -> None:
+    clock = ControllableClock(T0)
+    first = MockExecutor("first", precondition_ok=cause == "failed")
+    first.send_results.append(PermanentFailure("gone"))
+    ids = await _approve(ledger, clock, [first, MockExecutor("b"), MockExecutor("c")])
+
+    await _loop(ledger, clock, project, [first]).run_once()
+
+    assert executed == [
+        (ids[0], cause),
+        (ids[1], "skipped_precondition"),
+        (ids[2], "skipped_precondition"),
+    ]
+
+
+async def test_the_hook_reports_what_an_operator_ends(
+    ledger: SqlLedger, project: Path, executed: list[tuple[int, str]]
+) -> None:
+    clock = ControllableClock(T0)
+    mail = MockExecutor("mail", effect_class="unsafe")
+    ids = await _approve(ledger, clock, [mail, MockExecutor("b"), MockExecutor("c")])
+    mail.send_results += [Ambiguous("reset"), Ambiguous("reset")]
+    service = LedgerApprovalService(ledger, clock, {}, max_attempts=5)
+    operator = DeciderIdentity("cli", "t")
+    loop = _loop(ledger, clock, project, [mail])
+    await loop.run_once()
+    await service.resolve_reconciliation(ids[0], "not_applied", operator, None)
+    await loop.run_once()
+    await service.resolve_reconciliation(ids[0], "applied", operator, None)
+    await service.resolve_reconciliation(ids[1], "abandoned", operator, None)
+
+    assert executed == [
+        (ids[0], "reconciliation_required"),
+        (ids[0], "reconciliation_required"),  # nothing for not_applied: the action goes on
+        (ids[0], "succeeded"),
+        (ids[1], "failed"),
+        (ids[2], "skipped_precondition"),
+    ]
+
+
+@pytest.mark.parametrize("where", ["send", "precondition", "reason"])
+async def test_executor_errors_are_stored_short_and_without_configured_secrets(
+    ledger: SqlLedger, project: Path, monkeypatch: pytest.MonkeyPatch, where: str
+) -> None:
+    monkeypatch.setenv(
+        "NUVARYN_INTEGRATIONS__GITHUB", '{"github.com": {"write_token": "canary-write"}}'
+    )
+    text = "POST https://x.test/?token=canary-write failed " + "x" * 5_000
+
+    class Leaky(MockExecutor):
+        async def check_preconditions(self, params: Any, ctx: ExecutionContext) -> Any:
+            if where == "precondition":
+                raise RuntimeError(text)
+            return PreconditionResult(where != "reason", text)
+
+        async def send(self, params: Any, ctx: ExecutionContext) -> SendResult:
+            raise RuntimeError(text)
+
+    clock = ControllableClock(T0)
+    leaky = Leaky("note")
+    await _approve(ledger, clock, [leaky])
+
+    await _loop(ledger, clock, project, [leaky]).run_once()
+
+    [row] = await _rows(ledger, s.executions)
+    receipts = await _rows(ledger, s.execution_receipts)
+    stored = [row["outcome_reason"], *(r["error"] for r in receipts)]
+    assert len(stored) == (1 if where == "reason" else 2)
+    for value in stored:
+        assert "canary-write" not in value
+        assert "token=**********" in value
+        assert len(value) <= 500
+
+
+async def test_a_slow_hook_outlasts_the_heartbeat_of_its_execution(
+    ledger: SqlLedger, project: Path
+) -> None:
+    clock = ControllableClock(T0)
+    first = MockExecutor("first")
+    first.send_results.append(PermanentFailure("gone"))
+    ids = await _approve(ledger, clock, [first, MockExecutor("b"), MockExecutor("c")])
+    seen: list[int] = []
+
+    @hooks.on("action_executed")
+    async def slow(event: hooks.ActionExecuted) -> None:  # pyright: ignore[reportUnusedFunction]
+        await clock.advance(LEASE_S / 2)  # the next heartbeat is due
+        await anyio.sleep(0.05)
+        seen.append(event.execution_id)
+
+    try:
+        await _loop(ledger, clock, project, [first]).run_once()
+    finally:
+        hooks.reset()
+
+    assert seen == ids
+
+
+@pytest.mark.parametrize("cause", ["precondition", "lease"])
+async def test_a_send_allowed_past_the_limit_that_cannot_start_goes_back_to_the_operator(
+    ledger: SqlLedger, project: Path, monkeypatch: pytest.MonkeyPatch, cause: str
+) -> None:
+    clock = ControllableClock(T0)
+    mail = MockExecutor("mail", effect_class="unsafe")
+    mail.send_results.append(Ambiguous("reset"))
+    ids = await _approve(ledger, clock, [mail, MockExecutor("later")], max_attempts=1)
+    service = LedgerApprovalService(ledger, clock, {}, max_attempts=1)
+    operator = DeciderIdentity("cli", "t")
+    loop = _loop(ledger, clock, project, [mail])
+    await loop.run_once()
+    await service.resolve_reconciliation(ids[0], "not_applied", operator, None)
+
+    if cause == "precondition":
+        with monkeypatch.context() as patch:
+            patch.setattr(mail, "check_preconditions", _rate_limited)
+            await loop.run_once()
+    else:
+        ticks = itertools.count(0, 100)  # 100 s of the 120 s lease are gone before the call
+        await _loop(ledger, clock, project, [mail], lambda: float(next(ticks))).run_once()
+
+    rows = await _rows(ledger, s.executions)
+    assert [r["state"] for r in rows] == ["reconciliation_required", "pending"]
+    assert rows[0]["outcome_reason"].startswith("not sent: ")
+    assert len(mail.sends) == 1
+
+    await service.resolve_reconciliation(ids[0], "not_applied", operator, None)
+    await loop.run_once()
+    rows = await _rows(ledger, s.executions)
+    assert rows[0]["state"] == "succeeded"
+    assert len(mail.sends) == 2
+
+
+async def test_untyped_values_from_an_executor_are_stored_as_text(
+    ledger: SqlLedger, project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = ControllableClock(T0)
+    odd: Any = ValueError("closed")
+
+    async def refuses(params: Any, ctx: ExecutionContext) -> PreconditionResult:
+        return PreconditionResult(False, odd)
+
+    note = MockExecutor("note", effect_class="reconcilable")
+    note.send_results.append(Ambiguous(odd))
+    note.reconcile_results.append(Applied(cast(Any, 4711)))
+    await _approve(ledger, clock, [note, note])
+    loop = _loop(ledger, clock, project, [note])
+
+    await loop.run_once()
+    await clock.advance(60)
+    await loop.run_once()
+    monkeypatch.setattr(note, "check_preconditions", refuses)
+    await loop.run_once()
+
+    first, second = await _rows(ledger, s.executions)
+    assert (first["state"], first["external_ref"]) == ("succeeded", "4711")
+    assert (second["state"], second["outcome_reason"]) == ("skipped_precondition", "closed")
+
+
+@pytest.mark.parametrize(
+    ("value", "wait_s"), [("60", 60), ("soon", BACKOFF_S), (float("inf"), BACKOFF_S)]
+)
+async def test_an_odd_retry_wait_does_not_lose_the_receipt(
+    ledger: SqlLedger, project: Path, value: Any, wait_s: int
+) -> None:
+    clock = ControllableClock(T0)
+    mail = MockExecutor("mail", effect_class="unsafe")
+    mail.send_results.append(RetryableFailure("429", retry_after_s=value))
+    await _approve(ledger, clock, [mail])
+
+    await _loop(ledger, clock, project, [mail]).run_once()
+
+    [row] = await _rows(ledger, s.executions)
+    assert (row["state"], row["next_retry_at"]) == ("pending", T0 + wait_s * 1_000_000)

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from integration.cli.test_runs import PLAN, _flow, runtime  # noqa: F401  # pyright: ignore[reportPrivateUsage, reportUnusedImport]
 from integration.conftest import project, run_cli  # noqa: F401  # pyright: ignore[reportUnusedImport]
@@ -53,6 +53,12 @@ async def test_retention_clears_old_content_keeps_held_plans_and_is_idempotent(
 
     assert await prune(runtime.ledger, runtime.clock.now(), days=30) == PruneCounts()
     now = runtime.clock.now() + 31 * DAY_US
+    async with runtime.ledger.engine.begin() as conn:  # a long expiry: still open to a decision
+        await conn.execute(
+            update(s.approvals)
+            .where(s.approvals.c.state == "pending")
+            .values(expires_at=now + 2 * DAY_US)
+        )
     counts = await prune(runtime.ledger, now, days=30)
 
     assert (counts.events, counts.plans) == (3, 1)
@@ -67,6 +73,11 @@ async def test_retention_clears_old_content_keeps_held_plans_and_is_idempotent(
     assert by_run[held]["content_pruned_at"] is None
     assert failed not in by_run
     assert await prune(runtime.ledger, now + DAY_US, days=30) == PruneCounts()
+
+    # past its expiry nobody can approve it, although no sweep has marked it
+    assert await prune(runtime.ledger, now + 2 * DAY_US, days=30) == PruneCounts(plans=1)
+    [plan] = [p for p in (await _content(runtime))["plans"] if p["run_id"] == held]
+    assert plan["content"] is None
 
 
 async def test_ledger_prune_cli_dry_run_changes_nothing(

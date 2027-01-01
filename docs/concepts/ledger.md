@@ -13,7 +13,7 @@ same on both, and one contract test suite runs against each. See [Databases](../
 |---|---|
 | Ingestion | `trigger_events`, `trigger_event_agents`, `work_items` |
 | Orchestration | `runs`, `run_inputs`, `run_state_history`, `run_transcripts`, `process_leases` |
-| Governance | `plans`, `approvals`, `executions`, `execution_attempts`, `execution_receipts` |
+| Governance | `plans`, `approvals`, `executions`, `execution_attempts`, `execution_receipts`, `execution_resolutions` |
 | Cost | `budget_days`, `budget_reservations`, `call_records`, `spend_entries` |
 
 The key columns and relations are in [the ledger schema](../diagrams/architecture.md#the-ledger-schema).
@@ -59,5 +59,6 @@ what the ledger knows: inputs, transcript, plan, cost, call records, attempts an
 
 Payloads, prompts, model responses and plan content are cleared after `retention.days` (default 30),
 counted from the end of processing. Identifiers, states, timestamps, costs and receipts stay, so the
-history remains auditable. Anything still in flight, such as a pending approval, is never pruned.
+history remains auditable. Anything still in flight, such as an approval
+that can still be decided, is never pruned.
 `nvrn ledger:prune` applies the same rule on demand.

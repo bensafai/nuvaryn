@@ -54,3 +54,9 @@ because it happens entirely outside it. The reclaiming worker sees an attempt wi
 treats it as an ambiguous outcome: `idempotent` actions resend with the same key, `reconcilable`
 actions look before they resend, and `unsafe` actions stop for a person. Keep
 `executor.call_timeout_s` well below `worker.lease_s` to keep the window small.
+
+## Partly executed plans
+
+A plan is approved as a whole but executed action by action. If a later action fails, the earlier ones
+have already happened, and Nuvaryn does not undo them. `nvrn executions list` and `nvrn runs show`
+tell you where a plan stopped.

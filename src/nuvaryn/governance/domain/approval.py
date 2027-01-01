@@ -10,14 +10,18 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 type ApprovalState = Literal["pending", "approved", "rejected", "expired"]
+type ExpiredReason = Literal["timeout", "superseded"]
 type ConflictReason = Literal["already_decided", "expired", "plan_hash_mismatch"]
 type Decision = Literal["approve", "reject"]
 
 
 class ApprovalConflict(Exception):
-    def __init__(self, reason: ConflictReason) -> None:
-        super().__init__(reason)
+    """`cause` says why an approval is `expired`: its time ran out, or a newer run replaced it."""
+
+    def __init__(self, reason: ConflictReason, cause: ExpiredReason | None = None) -> None:
+        super().__init__(f"{reason} ({cause})" if cause else reason)
         self.reason: ConflictReason = reason
+        self.cause: ExpiredReason | None = cause
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +29,7 @@ class ApprovalSnapshot:
     state: ApprovalState
     expires_at: int
     plan_hash: str
-    expired_reason: Literal["timeout", "superseded"] | None = None
+    expired_reason: ExpiredReason | None = None
     decided_plan_hash: str | None = None
     decided_at: int | None = None
 

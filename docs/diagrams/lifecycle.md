@@ -62,7 +62,8 @@ them is a single transaction, so there is never an approved plan without its exe
 
 `reconciliation_required` is the state that needs you. The request went out, the answer never came
 back, and Nuvaryn cannot find out on its own. You look, then tell it whether the action happened,
-with `nvrn executions resolve`.
+with `nvrn executions resolve`. The same command with `--abandon` ends the action and the rest of its
+plan.
 
 More: [approvals](../concepts/approvals.md), [effect classes](../concepts/effect-classes.md).
 

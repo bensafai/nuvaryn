@@ -13,10 +13,9 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from nuvaryn.adapters.ledger.repo import SqlEventInbox, SqlLedger
-from nuvaryn.agents.registry import RegistryError, load_registry
+from nuvaryn.agents.registry import RegistryError, declared_effect_classes
 from nuvaryn.api.auth import ApiError, TokenAuth, error_responses
 from nuvaryn.api.webhooks import Accepted
-from nuvaryn.governance.domain.approval import ApprovalSnapshot, effective_state
 from nuvaryn.governance.domain.execution_policy import EffectClass
 from nuvaryn.governance.ports import (
     ApprovalConflict,
@@ -24,7 +23,7 @@ from nuvaryn.governance.ports import (
     DeciderIdentity,
     ExecutionView,
 )
-from nuvaryn.governance.service import LedgerApprovalService
+from nuvaryn.governance.service import LedgerApprovalService, effective
 from nuvaryn.ingestion.domain.events import IncomingEvent, Stored, UnstorablePayload
 from nuvaryn.ingestion.domain.work_keys import manual_delivery_id
 from nuvaryn.orchestration.ports import ApprovalRow, Clock
@@ -43,7 +42,7 @@ class Decision(_Body):
 
 
 class Resolution(_Body):
-    resolution: Literal["applied", "not_applied"]
+    resolution: Literal["applied", "not_applied", "abandoned"]
     reason: str | None = None
 
 
@@ -79,8 +78,7 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
     inbox = SqlEventInbox(ledger, clock)
 
     def approval_json(row: ApprovalRow) -> Json:
-        snapshot = ApprovalSnapshot(row.state, row.expires_at, row.plan_hash)
-        return asdict(row) | {"state": effective_state(snapshot, clock.now())}
+        return asdict(effective(row, clock.now()))
 
     def service(effect_classes: dict[str, dict[str, EffectClass]]) -> LedgerApprovalService:
         return LedgerApprovalService(
@@ -146,22 +144,36 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
     ) -> Json:
         classes: dict[str, dict[str, EffectClass]] = {}
         if body.decision == "approve":
+            async with ledger.reader() as reader:
+                agent = (await reader.get_approval(approval_id)).agent_name
             try:
-                registry = load_registry(settings)
+                classes = {agent: declared_effect_classes(settings, agent)}
             except RegistryError as exc:
                 raise ApiError(500, "registry_error", str(exc)) from exc
-            classes = {
-                agent: {a.type: a.effect_class for a in reg.contract.actions}
-                for agent, reg in registry.items()
-            }
         try:
             decider = DeciderIdentity("api", name)
             view = await service(classes).decide(
                 approval_id, body.decision, body.plan_hash, decider, body.reason
             )
         except ApprovalConflict as exc:
-            raise ApiError(409, exc.reason, f"approval {approval_id}: {exc.reason}") from exc
+            details = {"cause": exc.cause} if exc.cause else None
+            message = f"approval {approval_id}: {exc}"
+            raise ApiError(409, exc.reason, message, details=details) from exc
         return asdict(view)
+
+    @router.get("/executions", response_model=Page)
+    async def list_executions(  # pyright: ignore[reportUnusedFunction]
+        _: Annotated[str, Depends(read)],
+        state: str | None = None,
+        approval_id: BigInt | None = None,
+        cursor: BigInt | None = None,
+        limit: Limit = 50,
+    ) -> Json:
+        async with ledger.reader() as reader:
+            rows = await reader.list_executions(
+                state=state, approval_id=approval_id, before=cursor, limit=limit
+            )
+        return _page(rows, limit)
 
     @router.post(
         "/executions/{execution_id}/resolution",
@@ -176,11 +188,12 @@ def control_router(settings: Settings, ledger: SqlLedger, clock: Clock) -> APIRo
                 execution_id, body.resolution, DeciderIdentity("api", name), body.reason
             )
         except LedgerConflict as exc:
-            raise ApiError(
-                409,
-                "not_reconciliation_required",
-                f"execution {execution_id} is not reconciliation_required",
-            ) from exc
+            code = (
+                "not_abandonable"
+                if body.resolution == "abandoned"
+                else "not_reconciliation_required"
+            )
+            raise ApiError(409, code, str(exc)) from exc
         return asdict(view)
 
     @router.post("/dispatch", status_code=202, response_model=Accepted)

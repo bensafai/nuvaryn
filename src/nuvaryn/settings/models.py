@@ -195,13 +195,13 @@ class WorkerSettings(_Section):
 
 class ExecutorSettings(_Section):
     call_timeout_s: float = Field(default=30, gt=0)
-    max_attempts: int = Field(default=5, gt=0)
-    backoff_base_s: float = Field(default=2, gt=0)
-    backoff_cap_s: float = Field(default=300, gt=0)
+    max_attempts: int = Field(default=5, gt=0, le=100)
+    backoff_base_s: float = Field(default=2, gt=0, le=86_400)
+    backoff_cap_s: float = Field(default=300, gt=0, le=86_400)
 
 
 class ApprovalsSettings(_Section):
-    expiry_h: int = Field(default=72, gt=0)
+    expiry_h: int = Field(default=72, gt=0, le=8_760)  # one year
     expiry_sweep: bool = True
 
 

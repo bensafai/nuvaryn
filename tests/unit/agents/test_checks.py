@@ -130,6 +130,26 @@ def test_valid_contract_passes_every_check() -> None:
         ),
         ({"limits": {**LIMITS, "worst_case_usd": "10"}}, "NVR-A010", "daily cap"),
         ({"reads": ["github"]}, "NVR-A013", "github"),
+        (
+            {
+                "actions": [
+                    _action("add_label", "AddLabel", executor="builtins:object"),
+                    _action("comment", "Comment"),
+                ]
+            },
+            "NVR-A014",
+            "check_preconditions, send",
+        ),
+        (  # inherits the stubs of the protocol, implements only `send`
+            {
+                "actions": [
+                    _action("add_label", "AddLabel", executor=f"{M}:InheritingExecutor"),
+                    _action("comment", "Comment"),
+                ]
+            },
+            "NVR-A014",
+            "lacks check_preconditions",
+        ),
     ],
 )
 def test_each_check_reports_its_failure(changes: dict[str, Any], code: str, fragment: str) -> None:

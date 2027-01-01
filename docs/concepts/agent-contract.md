@@ -59,6 +59,7 @@ at once, each with a code:
 | NVR-A011 | A settings override loosens a contract limit. Settings may only tighten. |
 | NVR-A012 | A bad cron expression or a duplicate schedule name. |
 | NVR-A013 | `reads` names an integration without a configured read credential. |
+| NVR-A014 | An executor without `check_preconditions` or `send`. |
 
 ## Limits
 

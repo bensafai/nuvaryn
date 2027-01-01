@@ -131,6 +131,7 @@ List approvals, newest first.
 |---|---|---|---|
 | `--state` |  |  | pending, approved, … |
 | `--agent` |  |  |  |
+| `--limit` |  | `50` |  |
 
 ## `nvrn approvals show`
 
@@ -160,15 +161,25 @@ Reject the whole plan.
 | `--plan-hash` | yes |  | As printed by `show`. |
 | `--reason` |  |  |  |
 
+## `nvrn executions list`
+
+List executions, newest first. Those in reconciliation_required wait for an operator.
+
+| Parameter | Required | Default | Help |
+|---|---|---|---|
+| `--state` |  |  | reconciliation_required, pending, … |
+| `--limit` |  | `50` |  |
+
 ## `nvrn executions resolve`
 
-Resolve an execution in reconciliation_required.
+Resolve an execution in reconciliation_required, or abandon one that is not running.
 
 | Parameter | Required | Default | Help |
 |---|---|---|---|
 | `EXECUTION_ID` | yes |  |  |
 | `--applied` |  | `False` | The action took effect. |
 | `--not-applied` |  | `False` | It did not: the executor resends it. |
+| `--abandon` |  | `False` | End it and every later action of its plan. |
 | `--reason` |  |  |  |
 
 ## `nvrn runs list`

@@ -39,9 +39,9 @@ def _executors() -> list[MockExecutor]:
     return [MockExecutor("mail", effect_class="unsafe"), MockExecutor("note")]
 
 
-async def _propose(ledger: SqlLedger, key: str) -> tuple[int, str]:
+async def _propose(ledger: SqlLedger, key: str, agent: str = "limited") -> tuple[int, str]:
     """A claimed run for `key` that ends proposed. Its approval id and plan hash."""
-    await _queue(ledger, _contract(), key)
+    await _queue(ledger, _contract().model_copy(update={"name": agent}), key)
     async with ledger.transaction() as session:
         claimed = await session.claim_next_run("w-1", T0, LEASE, DAY, 10**12)
     assert isinstance(claimed, Claimed)

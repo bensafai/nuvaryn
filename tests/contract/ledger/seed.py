@@ -175,6 +175,14 @@ ROWS: dict[str, dict[str, Any]] = {
         "status": "success",
         "recorded_at": T0,
     },
+    "execution_resolutions": {
+        "id": 1,
+        "execution_id": 1,
+        "attempt_no": 1,
+        "resolution": "applied",
+        "decider": "cli:ben",
+        "resolved_at": T0,
+    },
 }
 
 # Insert order respects foreign keys.
@@ -195,6 +203,7 @@ ORDER = [
     "executions",
     "execution_attempts",
     "execution_receipts",
+    "execution_resolutions",
 ]
 
 

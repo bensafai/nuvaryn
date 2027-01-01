@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from typing import Literal, NamedTuple, Protocol
@@ -44,6 +44,19 @@ class ExecutionView:
     resolution: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class ExecutionChange:
+    """An execution that a write moved to a state the `action_executed` hook reports."""
+
+    id: int
+    action_type: str
+    state: str
+    external_ref: str | None = None
+
+
+type Resolution = Literal["applied", "not_applied", "abandoned"]
+
+
 class ApprovalService(Protocol):
     async def decide(
         self,
@@ -57,7 +70,7 @@ class ApprovalService(Protocol):
     async def resolve_reconciliation(
         self,
         execution_id: int,
-        resolution: Literal["applied", "not_applied"],
+        resolution: Resolution,
         decider: DeciderIdentity,
         reason: str | None,
     ) -> ExecutionView: ...
@@ -83,6 +96,8 @@ class ApprovalRecord(Protocol):
     def agent_name(self) -> str: ...
     @property
     def state(self) -> Literal["pending", "approved", "rejected", "expired"]: ...
+    @property
+    def expired_reason(self) -> Literal["timeout", "superseded"] | None: ...
     @property
     def expires_at(self) -> Micros: ...
     @property
@@ -118,12 +133,15 @@ class ApprovalSession(Protocol):
     async def resolve_execution(
         self,
         execution_id: int,
-        resolution: Literal["applied", "not_applied"],
+        resolution: Resolution,
         decider: str,
         reason: str | None,
         now: Micros,
-    ) -> ExecutionView:
-        """CAS from `reconciliation_required`. Raises NotFound or LedgerConflict."""
+    ) -> tuple[ExecutionView, Sequence[ExecutionChange]]:
+        """The execution and everything that reached an end state with it.
+
+        CAS from `reconciliation_required`, `abandoned` also from `pending` and from a lost
+        `in_progress`. Raises NotFound or LedgerConflict."""
         ...
 
 
@@ -147,6 +165,7 @@ class ClaimedExecution:
     last_status: ReceiptStatus | None  # receipt of the latest attempt
     orphan_attempt_id: int | None  # latest attempt without a receipt: its outcome is unknown
     orphan_kind: AttemptKind | None
+    open_outcome: bool  # an earlier attempt may have taken effect, and nobody has settled it
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,8 +180,15 @@ class ExecutionSession(Protocol):
     """The executor writes of one ledger transaction, all fenced."""
 
     async def claim_next_execution(
-        self, worker: str, now: Micros, lease_until: Micros
-    ) -> ClaimedExecution | None: ...
+        self,
+        worker: str,
+        now: Micros,
+        lease_until: Micros,
+        *,
+        actions: Collection[tuple[str, str]] | None = None,
+    ) -> ClaimedExecution | None:
+        """`actions`: the (agent, action type) pairs this worker can run. Others stay untouched."""
+        ...
 
     async def begin_attempt(
         self, ref: FencedRef, kind: AttemptKind, now: Micros
@@ -178,13 +204,20 @@ class ExecutionSession(Protocol):
         state: NextState,
         next_retry_at: Micros | None,
         now: Micros,
-    ) -> None:
+    ) -> Sequence[ExecutionChange]:
         """Transaction B: the receipt and the transition it causes. `failed` also ends every later
-        pending action of the plan as skipped_precondition."""
+        pending action of the plan as skipped_precondition. Returns those."""
         ...
 
-    async def skip_precondition(self, ref: FencedRef, reason: str, now: Micros) -> None:
-        """This action and every later pending one of the plan become skipped_precondition."""
+    async def skip_precondition(
+        self, ref: FencedRef, reason: str, now: Micros
+    ) -> Sequence[ExecutionChange]:
+        """This action and every later pending one of the plan become skipped_precondition. Returns
+        the later ones."""
+        ...
+
+    async def require_reconciliation(self, ref: FencedRef, reason: str, now: Micros) -> None:
+        """This action waits for an operator, the later ones of its plan stay blocked."""
         ...
 
     async def heartbeat_execution(self, ref: FencedRef, lease_until: Micros) -> None:
@@ -254,6 +287,7 @@ class NotApplied:
 @dataclass(frozen=True, slots=True)
 class Undetermined:
     error: str
+    retry_after_s: float | None = None  # wait at least this long, e.g. a rate limit's answer
 
 
 type ReconcileResult = Applied | NotApplied | Undetermined

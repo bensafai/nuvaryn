@@ -5,6 +5,7 @@ An attempt without a receipt on reclaim is handled as `ambiguous`.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Literal, get_args
 
 type EffectClass = Literal["idempotent", "reconcilable", "unsafe"]
@@ -28,12 +29,20 @@ _RECONCILE: frozenset[ReceiptStatus] = frozenset(
 
 
 def after_outcome(
-    effect: EffectClass, status: ReceiptStatus, *, attempt_count: int, max_attempts: int
+    effect: EffectClass,
+    status: ReceiptStatus,
+    *,
+    attempt_count: int,
+    max_attempts: int,
+    sent: bool = True,
 ) -> NextState:
     """The execution state after an attempt with `status`. `attempt_count` includes it.
 
     An ambiguous last send of a reconcilable action stays pending for one reconcile past the limit.
-    That reconcile only reads, and nothing is sent after it without an operator."""
+    That reconcile only reads, and nothing is sent after it without an operator.
+
+    A send past the limit is one an operator allowed. If it never started (`sent` is false), the
+    operator decides again."""
     if status in _RECONCILE and effect != "reconcilable":
         raise ValueError(f"{status} is only possible for reconcilable actions, not {effect}")
     exhausted = attempt_count >= max_attempts
@@ -44,6 +53,8 @@ def after_outcome(
         case "permanent_failure":
             return "failed"
         case "reconciled_not_applied" if past_limit:
+            return "reconciliation_required"
+        case "retryable_failure" if past_limit and not sent:
             return "reconciliation_required"
         case "retryable_failure" | "reconciled_not_applied":
             return "failed" if exhausted else "pending"
@@ -62,6 +73,24 @@ def attempt_kind(effect: EffectClass, last: ReceiptStatus | None) -> AttemptKind
     """A reconcilable action reconciles before it sends again after an undetermined outcome."""
     undetermined = last in ("ambiguous", "reconcile_undetermined")
     return "reconcile" if effect == "reconcilable" and undetermined else "send"
+
+
+def open_outcome(
+    history: Iterable[tuple[int, ReceiptStatus | None]], resolved_attempt: int | None
+) -> bool:
+    """Whether an effect may exist that nobody confirmed. `history`: attempt number and receipt
+    status (None: no receipt) in order. `resolved_attempt`: the last one an operator settled.
+
+    A definitive failure of a later attempt says nothing about the earlier ambiguous one."""
+    is_open = False
+    for attempt_no, status in history:
+        if resolved_attempt is not None and attempt_no <= resolved_attempt:
+            continue
+        if status in (None, "ambiguous", "reconcile_undetermined"):
+            is_open = True
+        elif status == "reconciled_not_applied":
+            is_open = False
+    return is_open
 
 
 def backoff_s(attempt_count: int, *, base: float, cap: float) -> float:

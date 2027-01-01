@@ -4,6 +4,45 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+Run `nvrn migrate` after the update: revision 0003 adds the table `execution_resolutions`.
+
+### Added
+
+- `nvrn executions list` and `GET /api/v1/executions`, filtered by state, find plans that wait for an
+  operator.
+- `nvrn executions resolve --abandon` and the resolution `abandoned` end an action and the rest of its
+  plan.
+- Every operator decision on an execution is kept with its reason. `nvrn runs show` prints them, with
+  the reasons and errors of each action.
+- `NVR-A014` refuses an executor without `check_preconditions` or `send`.
+- `approvals list` has `--limit` and says when there may be more.
+
+### Changed
+
+- Approved plans of one work item run in the order they were proposed.
+- Approved plans of a disabled agent wait until it is enabled again. They used to end as `failed`.
+- A newer run that ends as `completed_noop` expires an older pending approval.
+- A refusal because of expiry names the cause, `timeout` or `superseded`.
+- The hook `action_executed` also fires for skipped actions and operator resolutions.
+- `approvals.expiry_h` is at most 8760, `executor.max_attempts` at most 100, and both backoff settings
+  at most 86400. Larger values are refused at startup.
+
+### Fixed
+
+- A precondition that fails after an ambiguous attempt no longer reports the action as skipped. It
+  stops in `reconciliation_required`.
+- Secrets from the settings are removed from executor errors before these are stored.
+- Reconciliation waits as long as a rate limit asks for.
+- `nvrn runs show` shows an approval past its expiry as `expired`.
+- Plans of expired approvals are pruned when `approvals.expiry_sweep` is off.
+- A slow `action_executed` hook is no longer cancelled by the heartbeat of its execution.
+- After `--not-applied` at the attempt limit, an action whose send could not start returns to
+  `reconciliation_required` instead of ending as `failed`.
+- Approving a plan of a disabled agent keeps the declared effect classes instead of `unsafe`. An
+  agent that does not load no longer blocks approvals of other agents.
+- Executors may return numbers or exceptions as references, errors and reasons.
+- `NVR-A014` and `NVR-A007` also find methods that are only inherited from `ExecutorAdapter`.
+
 ## [0.1.0] - 2026-12-31
 
 First release: Phase 1, the proactive runtime foundation. Its status is alpha.

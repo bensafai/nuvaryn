@@ -4,16 +4,17 @@ and no orphan receipt."""
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from sqlalchemy import func, select
 
 from nuvaryn.adapters.ledger import schema as s
 from nuvaryn.adapters.ledger.repo import SqlLedger, SqlLedgerSession
+from nuvaryn.governance.domain.plan_hash import plan_hash
 from nuvaryn.governance.ports import ClaimedExecution, Receipt
 from nuvaryn.testing.clock import ControllableClock
-from nuvaryn.types import FencedRef, StaleFencingToken
+from nuvaryn.types import FencedRef, LedgerConflict, StaleFencingToken
 
 from .seed import T0
 from .test_approvals import (
@@ -25,6 +26,7 @@ from .test_approvals import (
 )
 
 LEASE = 60_000_000
+_HASH_ONE = plan_hash("1", ACTIONS[:1])
 
 
 async def _approved(ledger: SqlLedger, clock: ControllableClock) -> None:
@@ -151,6 +153,8 @@ async def test_retention_keeps_plans_under_a_pending_approval_or_an_open_executi
     approved = await _end(ledger, "approved", ACTIONS)
     assert pending.approval_id is not None
     assert approved.approval_id is not None
+    async with ledger.engine.begin() as conn:  # still open when the retention period is over
+        await conn.execute(s.approvals.update().values(expires_at=T0 + 99 * 86_400_000_000))
     await _service(ledger, contract_clock).decide(
         approved.approval_id, "approve", HASH, OPERATOR, None
     )
@@ -167,6 +171,37 @@ async def test_retention_keeps_plans_under_a_pending_approval_or_an_open_executi
     assert cleared == [True, False, False]  # only the noop plan holds nothing
     assert first.plans == 1
     assert second.plans == 0  # idempotent
+
+
+async def test_retention_clears_the_plan_of_an_expired_approval_the_sweep_has_not_marked(
+    ledger: SqlLedger,
+) -> None:
+    pending = await _end(ledger, "a", ACTIONS)
+    later = T0 + 31 * 86_400_000_000
+    a = s.approvals
+
+    async def prune(expires_at: int) -> int:
+        async with ledger.engine.begin() as conn:
+            await conn.execute(
+                a.update().where(a.c.id == pending.approval_id).values(expires_at=expires_at)
+            )
+        async with ledger.transaction() as session:
+            return (await session.prune_content(later, 30)).plans
+
+    assert await prune(later + 1) == 0
+    async with ledger.transaction() as session:
+        assert (await session.prune_content(later + 1, 30, dry_run=True)).plans == 1
+    assert await prune(later) == 1
+
+    async with ledger.engine.connect() as conn:
+        row = (await conn.execute(select(a.c.state, a.c.expired_reason))).one()
+    assert tuple(row) == ("expired", "timeout")
+    # a decision that read the clock just before the expiry comes too late for the cleared plan
+    with pytest.raises(LedgerConflict):
+        async with ledger.transaction() as session:
+            await session.decide_approval(
+                cast(int, pending.approval_id), "approved", HASH, "cli:x", None, later - 1, ()
+            )
 
 
 async def test_a_failed_action_ends_every_later_one(
@@ -188,3 +223,49 @@ async def test_a_failed_action_ends_every_later_one(
             ("failed", "gone"),
             ("skipped_precondition", "earlier action failed"),
         ]
+
+
+async def test_only_loaded_actions_are_claimed(
+    ledger: SqlLedger, contract_clock: ControllableClock
+) -> None:
+    """A disabled agent's approved plan waits unchanged and runs once the agent is back."""
+    await _approved(ledger, contract_clock)
+
+    async def claim(*actions: tuple[str, str]) -> ClaimedExecution | None:
+        async with ledger.transaction() as session:
+            return await session.claim_next_execution("e-1", T0, T0 + LEASE, actions=actions)
+
+    assert await claim() is None
+    assert await claim(("other", "note"), ("hello", "other")) is None
+    assert await _states(ledger) == ["pending", "pending"]
+
+    claimed = await claim(("hello", "note"))
+    assert claimed is not None
+    assert claimed.action_type == "note"
+
+
+@pytest.mark.parametrize("end", ["succeeded", "failed"])
+async def test_a_newer_plan_of_the_work_item_waits_for_the_older_one(
+    ledger: SqlLedger, contract_clock: ControllableClock, end: Any
+) -> None:
+    service = _service(ledger, contract_clock)
+    for key, delivery in (("a", "a-1"), ("a", "a-2"), ("b", "b-1")):
+        effects = await _end(ledger, key, ACTIONS[:1], delivery=delivery)
+        assert effects.approval_id is not None
+        await service.decide(effects.approval_id, "approve", _HASH_ONE, OPERATOR, None)
+
+    older = await _claim(ledger)
+    other = await _claim(ledger)
+    assert older is not None
+    assert other is not None
+    assert (older.ref.id, other.ref.id) == (1, 3)  # the other work item is not held up
+    assert await _claim(ledger) is None
+
+    async with ledger.transaction() as session:
+        attempt_id, _ = await session.begin_attempt(older.ref, "send", T0)
+        status = "success" if end == "succeeded" else "permanent_failure"
+        await session.finish_attempt(older.ref, attempt_id, Receipt(status), end, None, T0)
+
+    newer = await _claim(ledger)
+    assert newer is not None
+    assert newer.ref.id == 2

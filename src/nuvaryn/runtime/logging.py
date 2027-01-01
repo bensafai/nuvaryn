@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Generator, Iterable
+from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
@@ -62,19 +62,24 @@ class TextFormatter(logging.Formatter):
         return line
 
 
+def redactor(secrets: Iterable[SecretStr]) -> Callable[[str], str]:
+    """A function that replaces every known secret value in a text."""
+    values = sorted({v for s in secrets if (v := s.get_secret_value())}, key=len, reverse=True)
+
+    def redact(text: str) -> str:
+        for value in values:
+            text = text.replace(value, REDACTED)
+        return text
+
+    return redact
+
+
 class RedactionFilter(logging.Filter):
     """Replaces every known secret value in the message and the exception text."""
 
     def __init__(self, secrets: Iterable[SecretStr]) -> None:
         super().__init__()
-        self._values = sorted(
-            {v for s in secrets if (v := s.get_secret_value())}, key=len, reverse=True
-        )
-
-    def _redact(self, text: str) -> str:
-        for value in self._values:
-            text = text.replace(value, REDACTED)
-        return text
+        self._redact = redactor(secrets)
 
     def filter(self, record: logging.LogRecord) -> bool:
         record.msg, record.args = self._redact(record.getMessage()), None

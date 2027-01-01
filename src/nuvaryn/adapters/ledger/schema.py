@@ -381,6 +381,12 @@ approvals = Table(
         sqlite_where=text("state = 'pending'"),
         postgresql_where=text("state = 'pending'"),
     ),
+    Index(
+        "ix_approvals_approved_work_item",
+        "work_item_id",
+        sqlite_where=text("state = 'approved'"),
+        postgresql_where=text("state = 'approved'"),
+    ),
 )
 
 EXECUTION_RETRY = "state IN ('pending', 'in_progress')"
@@ -474,6 +480,21 @@ execution_receipts = Table(
         ),
         name="status",
     ),
+)
+
+# Append-only: every operator decision on an execution. It settles the attempts up to `attempt_no`.
+execution_resolutions = Table(
+    "execution_resolutions",
+    metadata,
+    _pk(),
+    _fk("execution_id", "executions.id"),
+    Column("attempt_no", Integer, nullable=False),
+    Column("resolution", Text, nullable=False),
+    Column("decider", Text, nullable=False),
+    Column("reason", Text),
+    Column("resolved_at", BigInteger, nullable=False),
+    CheckConstraint(_in("resolution", "applied", "not_applied", "abandoned"), name="resolution"),
+    Index(None, "execution_id"),
 )
 
 # 1.3: leased singleton rows (worker_singleton, housekeeping jobs). Correctness never depends on

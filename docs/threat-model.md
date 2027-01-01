@@ -40,7 +40,15 @@ import the write client or call a provider directly. Nuvaryn is not a sandbox an
 boundary against such code. Review dependencies as you would for any server application.
 
 **A compromised host or database.** Anyone who can write to the ledger can approve plans by writing
-rows. Protect the database and the machine.
+rows. Protect the database and the machine. The CLI needs that access, so everyone who can run
+`nvrn approvals approve` against the ledger can approve, and the name it records is what their machine
+says. Use the control API with one token per person when you need to know who decided.
+
+**A wrong effect class.** The class is a promise by the author of the executor. If an action that adds
+something new each time is declared `idempotent`, a retry can do it twice.
+
+**Secrets inside untrusted text.** Only the secrets from your settings are removed from stored errors
+and logs. If someone pastes a token into an issue, it is shown to the approver as it was written.
 
 **Approvers who do not read.** The approval gate puts a person in front of every write. It cannot
 make that person careful.

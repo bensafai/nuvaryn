@@ -99,3 +99,19 @@ def run_cli(root: Path, *args: str) -> tuple[int, str, str]:
             env={"NUVARYN_PROFILE": "dev"},
         ).result()
     return result.exit_code, result.stdout, result.stderr
+
+
+def declare_reconcilable_and_disable(project: Path) -> None:
+    """The note action becomes `reconcilable`, and the agent is configured but not enabled."""
+    module, toml = project / f"{MODULE}.py", project / "nuvaryn.toml"
+    source = SOURCE.replace(
+        '{"type": "note",', '{"type": "note", "effect_class": "reconcilable",'
+    ).replace(
+        "    async def send(self, params, ctx): ...",
+        "    async def send(self, params, ctx): ...\n"
+        "    async def reconcile(self, params, ctx): ...",
+    )
+    assert source.count("reconcil") == 2
+    module.write_text(source, encoding="utf-8")
+    toml.write_text(TOML.replace('enabled = ["triage"]', "enabled = []"), encoding="utf-8")
+    sys.modules.pop(MODULE, None)

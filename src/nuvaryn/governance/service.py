@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import secrets
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from typing import Literal
 
 from nuvaryn import hooks
-from nuvaryn.governance.domain.approval import ApprovalSnapshot, refusal
+from nuvaryn.governance.domain.approval import ApprovalSnapshot, effective_state, refusal
 from nuvaryn.governance.domain.execution_policy import EffectClass
 from nuvaryn.governance.ports import (
     ApprovalConflict,
@@ -15,11 +16,24 @@ from nuvaryn.governance.ports import (
     ApprovalRecord,
     ApprovalView,
     DeciderIdentity,
+    ExecutionChange,
     ExecutionView,
     NewExecution,
+    Resolution,
 )
-from nuvaryn.orchestration.ports import Clock
-from nuvaryn.types import LedgerConflict
+from nuvaryn.orchestration.ports import ApprovalRow, Clock
+from nuvaryn.types import LedgerConflict, Micros
+
+
+def effective(row: ApprovalRow, now: Micros) -> ApprovalRow:
+    """The row as every reader should see it: pending past its expiry is expired, swept or not."""
+    if effective_state(_snapshot(row), now) == row.state:
+        return row
+    return replace(row, state="expired", expired_reason="timeout")
+
+
+def executed(changes: Iterable[ExecutionChange]) -> list[hooks.ActionExecuted]:
+    return [hooks.ActionExecuted(c.id, c.action_type, c.state, c.external_ref) for c in changes]
 
 
 class LedgerApprovalService:
@@ -58,23 +72,25 @@ class LedgerApprovalService:
         except LedgerConflict:
             async with self._ledger.transaction() as session:
                 row = await session.approval(approval_id)
-            raise ApprovalConflict(
-                refusal(_snapshot(row), plan_hash, now) or "already_decided"
-            ) from None
+            reason = refusal(_snapshot(row), plan_hash, now) or "already_decided"
+            cause = (row.expired_reason or "timeout") if reason == "expired" else None
+            raise ApprovalConflict(reason, cause) from None
         await hooks.fire(hooks.ApprovalDecided(approval_id, state, str(decider), plan_hash))
         return ApprovalView(approval_id, state, plan_hash, str(decider), now)
 
     async def resolve_reconciliation(
         self,
         execution_id: int,
-        resolution: Literal["applied", "not_applied"],
+        resolution: Resolution,
         decider: DeciderIdentity,
         reason: str | None,
     ) -> ExecutionView:
         async with self._ledger.transaction() as session:
-            return await session.resolve_execution(
+            view, changes = await session.resolve_execution(
                 execution_id, resolution, str(decider), reason, self._clock.now()
             )
+        await hooks.fire_all(executed(changes))
+        return view
 
     def _executions(self, row: ApprovalRecord) -> Sequence[NewExecution]:
         """One row per action with a fresh random key: identical plans never share keys."""
